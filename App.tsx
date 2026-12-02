@@ -20,7 +20,8 @@ import { applyPageMetadata } from './lib/pageMetadata';
 import { isResearchAdminEmail } from './lib/researchAdminAccess';
 import { FEATURE_FLAGS } from './config/featureFlags';
 import { trackFunnelEvent } from './services/funnelAnalytics';
-import { trackGa4Page } from './services/ga4Analytics';
+import { trackGa4JourneyEvent, trackGa4Page } from './services/ga4Analytics';
+import { isPlainNavigationClick } from './lib/navigation';
 import { AnalyticsConsent } from './components/AnalyticsConsent';
 import { clearLocalAssessmentProgress } from './services/localAssessmentProgress';
 import { FunnelLanding } from './components/FunnelLanding';
@@ -259,6 +260,15 @@ const App: React.FC = () => {
     setView('content-detail');
   };
 
+  const openArticle = (slug: string) => {
+    if (!isPublishedContentSlug(slug)) return;
+    const path = `/watch/${slug}`;
+    if (window.location.pathname === path) return;
+    setSelectedContent(null);
+    window.history.pushState({}, '', path);
+    setView('content-detail');
+  };
+
   const openRole = (role: PersonalityProfile) => {
     setSelectedRoleCode(role.code);
     const path = `/types/${role.code}`;
@@ -425,15 +435,15 @@ const App: React.FC = () => {
     setMemberResultError(false);
     void (async () => {
       const returnToResult = shouldReturnToResultAfterAuth();
+      const isResultJourney = returnToResult || window.location.pathname === '/my-result';
+      let claimed: Awaited<ReturnType<typeof claimPendingGuestAssessment>> = null;
       try {
-        if (getBrowserPendingAssessment()) {
-          const claimed = await claimPendingGuestAssessment();
+        if (getBrowserPendingAssessment(memberId)) {
+          claimed = await claimPendingGuestAssessment();
           sessionStorage.removeItem(AUTH_CALLBACK_CLAIM_KEY);
-          if (active && claimed) setResultSaveStatus('cloud');
         }
       } catch (error) {
         console.warn('Unable to claim the guest result yet', error);
-        if (active) setResultSaveStatus(getLatestBrowserAssessment(memberId) ? 'browser' : 'memory');
       }
       try {
         const records = await getMemberAssessmentHistory();
@@ -442,11 +452,13 @@ const App: React.FC = () => {
           setHydratedMemberId(memberId);
           return;
         }
-        const latest = records[0];
+        const claimedResult = isResultJourney && claimed ? records.find((record) => record.id === claimed.runId) ?? claimed : null;
+        const latest = claimedResult ?? records[0];
         const local = getLatestBrowserAssessment(memberId);
-        const useLocal = local && (!latest || (local.completedAt ?? '') > latest.completedAt);
+        const useLocal = !claimedResult && local && (!latest || Date.parse(local.completedAt ?? '') > Date.parse(latest.completedAt));
         const restoredScores = useLocal ? local.scores : latest?.scores;
         if (restoredScores) saveBrowserAssessment(restoredScores, memberId, useLocal ? local.completedAt : latest?.completedAt);
+        setResultSaveStatus(useLocal ? 'browser' : latest ? 'cloud' : null);
         const history: DiaryEntry[] = records.map((record) => ({
           id: record.id,
           date: record.completedAt,
@@ -464,15 +476,20 @@ const App: React.FC = () => {
       } catch (error) {
         console.warn('Unable to restore the latest member assessment', error);
         if (active) {
-          const cached = getLatestBrowserAssessment(memberId);
+          const cached = (isResultJourney ? claimed : null) ?? getLatestBrowserAssessment(memberId);
           if (cached) {
             setState(previous => previous.user?.id === memberId ? { ...previous, dna: cached.scores } : previous);
             setHydratedMemberId(memberId);
           }
+          if (resultRevision === resultRevisionRef.current) {
+            setResultSaveStatus(cached ? (cached === claimed ? 'cloud' : 'browser') : 'memory');
+          }
           setMemberResultError(true);
+          if (returnToResult) navigateTo('dashboard');
         }
       } finally {
         if (active) {
+          if (claimed && isResultJourney) trackGa4JourneyEvent({ name: 'result_saved_to_account' });
           setIsMemberResultLoading(false);
           if (returnToResult) {
             try { localStorage.removeItem(AUTH_RESULT_RETURN_KEY); } catch { /* Storage can be disabled. */ }
@@ -715,7 +732,7 @@ const App: React.FC = () => {
       onLogout={() => void handleLogout()}
       isResearchAdmin={isResearchAdmin}
       showNav={isAuthResolved && !!state.user && view !== 'shared-dashboard'}
-      showAccountActions={isAuthResolved && !!state.user && view !== 'shared-dashboard'}
+      showAccountActions={view === 'landing' || (isAuthResolved && !!state.user && view !== 'shared-dashboard')}
       activeView={view}
       onViewChange={(v) => {
         if (v === 'history') {
@@ -737,8 +754,8 @@ const App: React.FC = () => {
           isLoggedIn={Boolean(state.user)}
           onStartTest={() => navigateTo('dna-test')}
           onViewResult={() => navigateTo('dashboard')}
-          onOpenMemberHome={() => navigateTo('member-home')}
-          onLogin={handleLogin}
+          onOpenGuide={() => navigateTo('survival-guide-full')}
+          onOpenArticle={openArticle}
         />
       )}
 
@@ -755,13 +772,18 @@ const App: React.FC = () => {
       {view === 'dashboard' && state.dna && isAuthResolved && !isMemberResultLoading && (!state.user || hydratedMemberId === state.user.id) && (
         state.user ? (
           <div className="space-y-8">
-            {memberResultError && <p role="status" className="border border-[#D1D1C7] bg-[#FCFBF8] px-5 py-4 text-sm leading-7 text-[#70665D]">目前顯示這個瀏覽器保存的測驗結果。雲端暫時無法連線，稍後重新整理即可再次同步。</p>}
+            {memberResultError && <p role="status" className="border border-[#D1D1C7] bg-[#FCFBF8] px-5 py-4 text-sm leading-7 text-[#70665D]">測驗歷史暫時無法載入。請稍後重新整理。</p>}
             {resultSaveStatus === 'browser' && <p role="alert" className="border border-[#B98A83] bg-[#F8EFED] px-5 py-4 text-sm leading-7 text-[#744A44]">雲端暫時無法保存這次測驗。結果已暫存在這個瀏覽器；請勿清除瀏覽資料。服務恢復後，重新整理頁面即可再嘗試存入帳號。</p>}
             {resultSaveStatus === 'memory' && <p role="alert" className="border border-[#B98A83] bg-[#F8EFED] px-5 py-4 text-sm leading-7 text-[#744A44]">這次結果目前無法保存到帳號或此瀏覽器。離開或重新整理後可能需要重新測驗。</p>}
             <div className="border border-[#D1D1C7] bg-[#FCFBF8] px-6 py-6 sm:px-9">
               <p className="text-xs font-bold tracking-[0.18em] text-[#8C635B]">FACE Trader · 會員深度解讀</p>
+              {resultSaveStatus === 'cloud' && <p role="status" className="mt-2 text-sm font-bold text-[#2E6154]">已保存至你的帳號</p>}
               <p className="mt-3 text-sm leading-7 text-[#70665D]">這是你在公開結果頁看到的同一份測驗，現在可以往下看完整人格分析。指南與後續工具也會接續這份結果。</p>
-              <button type="button" onClick={() => navigateTo('survival-kit')} className="mt-4 border-b border-[#4A382D] pb-1 text-sm font-bold text-[#4A382D]">接著看交易生存指南 →</button>
+              <a href="/guide/line" onClick={(event) => {
+                if (!isPlainNavigationClick(event)) return;
+                event.preventDefault();
+                navigateTo('survival-guide-full');
+              }} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[#4A382D] underline underline-offset-4">接著看免費交易生存指南 →</a>
             </div>
             <Dashboard
               dna={state.dna}
@@ -794,7 +816,7 @@ const App: React.FC = () => {
               language={language}
             />
           </div>
-        ) : <FunnelResult dna={state.dna} saveStatus={resultSaveStatus} onOpenGuide={() => navigateTo('survival-kit')} onLogin={handleLogin} />
+        ) : <FunnelResult dna={state.dna} saveStatus={resultSaveStatus} onOpenGuide={() => navigateTo('survival-guide-full')} onOpenArticle={openArticle} onLogin={handleLogin} />
       )}
 
       {view === 'shared-dashboard' && sharedDna && (
@@ -875,8 +897,8 @@ const App: React.FC = () => {
       {view === 'content-detail' && selectedContent && <ContentDetail item={selectedContent} isLoggedIn={!!state.user} hasSurvivalKitAccess={hasSurvivalKitAccess} onBack={() => navigateTo('content-hub')} onLoginRequest={handleLogin} onOpenPricing={() => navigateTo('personal-trading-manual')} onOpenContent={openContent} onStartTest={() => navigateTo('dna-test')} />}
       {view === 'content-detail' && !selectedContent && <section className="mx-auto max-w-2xl py-28 text-center" role="status" aria-live="polite"><p className="text-sm leading-7 text-[#70665D]">正在載入文章…</p></section>}
       {view === 'survival-kit' && <SurvivalGuideLanding />}
-      {view === 'survival-guide' && <SurvivalGuideReader onOpenManual={() => navigateTo('personal-trading-manual')} />}
-      {view === 'survival-guide-full' && <SurvivalGuideReader fullFree onOpenManual={() => navigateTo('personal-trading-manual')} />}
+      {view === 'survival-guide' && <SurvivalGuideReader onOpenManual={() => navigateTo('personal-trading-manual')} onStartTest={() => navigateTo('dna-test')} />}
+      {view === 'survival-guide-full' && <SurvivalGuideReader fullFree onOpenManual={() => navigateTo('personal-trading-manual')} onStartTest={() => navigateTo('dna-test')} />}
       {view === 'personal-trading-manual' && <PersonalTradingManual isLoggedIn={!!state.user} onLogin={handleLogin} onOpenMemberHome={() => navigateTo('member-home')} />}
 
       {view === 'history' && (

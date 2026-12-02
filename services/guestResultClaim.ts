@@ -21,6 +21,12 @@ type PendingAssessment = {
   ownerId?: string;
 };
 
+type ClaimedAssessment = {
+  runId: string;
+  scores: FaceScores;
+  completedAt: string;
+};
+
 const PENDING_ASSESSMENTS: Array<{
   storageKey: string;
   version: string;
@@ -85,9 +91,9 @@ const getScoreValue = (question: FaceQuestion, answer: AssessmentAnswer['selecte
 };
 
 /** Copies completed guest results into the account selected by the visitor. */
-const claimPendingGuestAssessmentUnlocked = async (): Promise<boolean> => {
-  let claimedAny = false;
-  if (!PENDING_ASSESSMENTS.some((source) => localStorage.getItem(source.storageKey))) return false;
+const claimPendingGuestAssessmentUnlocked = async (): Promise<ClaimedAssessment | null> => {
+  let latestClaim: ClaimedAssessment | null = null;
+  if (!PENDING_ASSESSMENTS.some((source) => localStorage.getItem(source.storageKey))) return null;
   const { data: { session }, error } = await getSupabaseClient().auth.getSession();
   if (error || !session?.user || session.user.is_anonymous) {
     throw new Error('A member session is required to claim a guest assessment.');
@@ -125,7 +131,7 @@ const claimPendingGuestAssessmentUnlocked = async (): Promise<boolean> => {
       pending = { ...pending, claim: { userId: memberId, runId: claimRunId } };
       localStorage.setItem(source.storageKey, JSON.stringify(pending));
     }
-    await claimGuestFaceAssessmentRun(
+    const runId = await claimGuestFaceAssessmentRun(
       claimRunId,
       source.version,
       source.questions,
@@ -133,17 +139,20 @@ const claimPendingGuestAssessmentUnlocked = async (): Promise<boolean> => {
       pending.scores,
       scoreValues,
     );
-    saveBrowserAssessment(pending.scores, memberId, pending.savedAt);
+    const completedAt = Number.isFinite(Date.parse(pending.savedAt)) ? pending.savedAt : new Date().toISOString();
+    saveBrowserAssessment(pending.scores, memberId, completedAt);
     // Another tab may finish a new test while this request is in flight.
     const current = JSON.parse(localStorage.getItem(source.storageKey) ?? 'null');
     if (current?.claim?.runId === claimRunId) localStorage.removeItem(source.storageKey);
-    claimedAny = true;
+    if (!latestClaim || Date.parse(completedAt) > Date.parse(latestClaim.completedAt)) {
+      latestClaim = { runId, scores: pending.scores, completedAt };
+    }
   }
 
-  return claimedAny;
+  return latestClaim;
 };
 
-export const claimPendingGuestAssessment = async (): Promise<boolean> => {
+export const claimPendingGuestAssessment = async (): Promise<ClaimedAssessment | null> => {
   // Several open result tabs receive the same auth change. Read and remove the
   // shared pending result while holding one origin-wide lock, so only the first
   // tab can claim it. The stable run ID above also protects retries when a

@@ -192,8 +192,9 @@ export const ZenLayout: React.FC<ZenLayoutProps> = ({
                 </div>
               ) : (
                 <button 
+                  type="button"
                   onClick={onLogin}
-                  className="flex items-center gap-0 sm:gap-3 px-3 py-2 sm:px-6 sm:py-3 bg-white border border-[#2D2D2D] text-xs tracking-[0.08em] sm:tracking-[0.3em] uppercase hover:bg-[#2D2D2D] hover:text-white transition-all font-bold shadow-md whitespace-nowrap"
+                  className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-[#4A382D] underline decoration-[#A99182] underline-offset-4 transition hover:text-[#2D2D2D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C635B] sm:px-5"
                 >
                   {t.common.login}
                 </button>

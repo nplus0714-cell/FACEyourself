@@ -4,6 +4,7 @@ import { CONTENT_CATALOG, ContentItem } from '../data/contentCatalog';
 import { createReadingSessionId, recordContentReading } from '../services/contentReading';
 import { getPaidArticleMarkdown } from '../services/paidContent';
 import { isPlainNavigationClick } from '../lib/navigation';
+import { GuideQuizPrompt } from './GuideQuizPrompt';
 
 interface ContentDetailProps {
   item: ContentItem;
@@ -168,6 +169,12 @@ export const ContentDetail: React.FC<ContentDetailProps> = ({ item, isLoggedIn, 
         </section>
       )}
 
+      {item.kind === 'article' && !item.requiresLogin && !item.requiresPurchase && (
+        <div className="mx-auto max-w-[44rem]">
+          <GuideQuizPrompt articleSlug={item.slug} placement="article_footer" onStartTest={onStartTest} />
+        </div>
+      )}
+
       {item.kind === 'article' && !isLocked && <section className="mt-16 grid overflow-hidden border border-[#B9AA9D] bg-[#F7F4EF] md:grid-cols-[1fr_auto]">
         <div className="p-7 md:p-9">
           <p className="text-xs font-medium tracking-[0.2em] text-[#8C635B]">FACE 交易生存指南 · 完整方案</p>
@@ -191,7 +198,7 @@ export const ContentDetail: React.FC<ContentDetailProps> = ({ item, isLoggedIn, 
         </a>}
       </nav>}
 
-      {item.kind === 'article' && <aside className="mt-8 border-y border-[#D1D1C7] py-8 text-center">
+      {item.kind === 'article' && (item.requiresLogin || item.requiresPurchase) && <aside className="mt-8 border-y border-[#D1D1C7] py-8 text-center">
         <p className="serif text-2xl leading-[1.6] text-[#2D2D2D]">文章談的是市場，也可能正在說你的決策習慣</p>
         <a href="/test" onClick={(event) => { if (!isPlainNavigationClick(event)) return; event.preventDefault(); onStartTest(); }} className="mt-5 inline-block border-b border-[#2D2D2D] pb-1 text-sm font-medium text-[#2D2D2D]">用 24 題找到我的 FACE →</a>
       </aside>}

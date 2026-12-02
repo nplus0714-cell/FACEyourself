@@ -4,6 +4,7 @@ import { LockKeyhole } from 'lucide-react';
 import { CONTENT_CATALOG, type ContentItem } from '../data/contentCatalog';
 import { trackFunnelEvent } from '../services/funnelAnalytics';
 import { EarlyAccessWaitlistForm } from './EarlyAccessWaitlistForm';
+import { GuideQuizPrompt } from './GuideQuizPrompt';
 
 const guideArticles = CONTENT_CATALOG
   .filter((item) => item.channel === 'face-survival-guide' && item.status === 'published')
@@ -15,6 +16,7 @@ const paidArticles = guideArticles.filter((item) => item.requiresPurchase);
 interface SurvivalGuideReaderProps {
   fullFree?: boolean;
   onOpenManual: () => void;
+  onStartTest: () => void;
 }
 
 const ArticleBody = ({ item }: { item: ContentItem }) => (
@@ -68,22 +70,49 @@ const BlurredPaidPreview = ({ item, onOpenManual }: { item: ContentItem; onOpenM
   </div>
 );
 
-export const SurvivalGuideReader: React.FC<SurvivalGuideReaderProps> = ({ fullFree = false, onOpenManual }) => {
-  const [selectedArticle, setSelectedArticle] = useState<ContentItem>(freeArticles[0]);
+const chapterFromLocation = (): ContentItem | undefined => {
+  const slug = new URLSearchParams(window.location.search).get('chapter');
+  return guideArticles.find((item) => item.slug === slug);
+};
+
+export const SurvivalGuideReader: React.FC<SurvivalGuideReaderProps> = ({ fullFree = false, onOpenManual, onStartTest }) => {
+  const [selectedArticle, setSelectedArticle] = useState<ContentItem>(() => chapterFromLocation() ?? freeArticles[0]);
   const [isContentsOpen, setIsContentsOpen] = useState(false);
   const readingPanelRef = useRef<HTMLDivElement>(null);
   const contentsButtonRef = useRef<HTMLButtonElement>(null);
   const selectedIsPaid = !!selectedArticle.requiresPurchase;
   const selectedIndex = useMemo(() => guideArticles.findIndex((item) => item.id === selectedArticle.id), [selectedArticle.id]);
 
-  const selectArticle = (item: ContentItem) => {
-    setSelectedArticle(item);
-    setIsContentsOpen(false);
+  const focusChapter = () => {
     window.requestAnimationFrame(() => {
       readingPanelRef.current?.focus({ preventScroll: true });
       readingPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
     });
   };
+
+  const selectArticle = (item: ContentItem) => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('chapter') !== item.slug) {
+      url.searchParams.set('chapter', item.slug);
+      window.history.pushState({}, '', url);
+    }
+    setSelectedArticle(item);
+    setIsContentsOpen(false);
+    focusChapter();
+  };
+
+  useEffect(() => {
+    if (!fullFree) return;
+    const openChapter = () => {
+      if (window.location.pathname !== '/guide/line') return;
+      const chapter = chapterFromLocation();
+      setSelectedArticle(chapter ?? freeArticles[0]);
+      if (chapter) focusChapter();
+    };
+    openChapter();
+    window.addEventListener('popstate', openChapter);
+    return () => window.removeEventListener('popstate', openChapter);
+  }, [fullFree]);
 
   const returnToContents = () => {
     setIsContentsOpen(true);
@@ -120,6 +149,7 @@ export const SurvivalGuideReader: React.FC<SurvivalGuideReaderProps> = ({ fullFr
         <h2 id="sample-title" className="mt-4 serif text-3xl leading-[1.45] text-[#2D2D2D]">{survivalSample.title}</h2>
         <p className="mt-4 text-sm leading-7 text-[#70665D]">{survivalSample.summary}</p>
         <ArticleBody item={survivalSample} />
+        <GuideQuizPrompt articleSlug={survivalSample.slug} placement="guide_footer" onStartTest={onStartTest} />
       </section>}
 
       {fullFree && <section className="mt-14" aria-labelledby="chapters-title">
@@ -145,7 +175,14 @@ export const SurvivalGuideReader: React.FC<SurvivalGuideReaderProps> = ({ fullFr
           </nav>
           </div>
           <div ref={readingPanelRef} tabIndex={-1} role="region" aria-label={`目前章節：${selectedArticle.articleNumber} ${selectedArticle.title}`} className="min-w-0 scroll-mt-6 focus:outline-none">
-            {selectedIsPaid ? <BlurredPaidPreview item={selectedArticle} onOpenManual={onOpenManual} /> : <div className="border border-[#D1D1C7] bg-white p-6 sm:p-9"><p className="text-xs font-bold text-[#8C635B]">{selectedArticle.series} · {selectedArticle.articleNumber}</p><h3 className="mt-3 serif text-3xl leading-[1.5] text-[#2D2D2D]">{selectedArticle.title}</h3><ArticleBody item={selectedArticle} /></div>}
+            {selectedIsPaid ? <BlurredPaidPreview item={selectedArticle} onOpenManual={onOpenManual} /> : (
+              <div className="border border-[#D1D1C7] bg-white p-6 sm:p-9">
+                <p className="text-xs font-bold text-[#8C635B]">{selectedArticle.series} · {selectedArticle.articleNumber}</p>
+                <h3 className="mt-3 serif text-3xl leading-[1.5] text-[#2D2D2D]">{selectedArticle.title}</h3>
+                <ArticleBody item={selectedArticle} />
+                <GuideQuizPrompt articleSlug={selectedArticle.slug} placement="guide_footer" onStartTest={onStartTest} />
+              </div>
+            )}
             <p className="mt-5 text-right text-xs text-[#978A7E]">章節 {String(selectedIndex + 1).padStart(2, '0')} / {String(guideArticles.length).padStart(2, '0')}</p>
             <button type="button" onClick={returnToContents} className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-[#4A382D] underline underline-offset-4 lg:hidden">返回章節目錄 ↑</button>
           </div>

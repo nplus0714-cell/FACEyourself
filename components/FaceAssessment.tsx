@@ -429,6 +429,7 @@ export const FaceAssessment: React.FC<FaceAssessmentProps> = ({ onComplete, owne
         <div className="space-y-2">
           <p className="font-mono text-[11px] font-bold tracking-[0.18em] text-[#8C635B]">{TYPE_LABELS[question.type]}</p>
           <h1 className="serif text-xl tracking-wide text-[#2D2D2D]">FACE 交易人格測驗</h1>
+          {step === 0 && <p className="text-xs leading-6 text-[#625A53]">約 5 分鐘・免費・免登入看結果</p>}
           <div className="mx-auto max-w-lg pt-2" aria-label={`測驗進度：第 ${step + 1} 題，共 ${FACE_BASELINE_V2_QUESTION_COUNT} 題`}>
             <div className="relative h-5">
               <div className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-[#D1D1C7]"></div>

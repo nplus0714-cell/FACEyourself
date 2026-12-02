@@ -122,6 +122,30 @@ export function trackGa4QuizEvent(event: string, step?: number): void {
   gaWindow.gtag?.('event', event, parameters);
 }
 
+type JourneyEvent =
+  | { name: 'cta_quiz_click'; placement: 'hero' | 'preview' | 'retest' }
+  | { name: 'cta_guide_click'; placement: 'hero' | 'guide_list' | 'result'; articleSlug?: string }
+  | { name: 'guide_to_quiz_click'; placement: 'article_footer' | 'guide_footer'; articleSlug: string }
+  | { name: 'result_save_login_click' | 'result_saved_to_account' };
+
+export function trackGa4JourneyEvent(event: JourneyEvent): void {
+  const path = location.pathname;
+  if (!ga4Configured || consent !== 'granted' || !isMeasuredPath(path)) return;
+  if ('articleSlug' in event && event.articleSlug && !isPublishedContentSlug(event.articleSlug)) return;
+
+  try {
+    trackGa4Page(path);
+    gaWindow.gtag?.('event', event.name, {
+      ...currentPage,
+      send_to: measurementId,
+      ...('placement' in event ? { placement: event.placement } : {}),
+      ...('articleSlug' in event && event.articleSlug ? { article_slug: event.articleSlug } : {}),
+    });
+  } catch (error) {
+    console.warn('Unable to record GA4 journey event', error);
+  }
+}
+
 export function setAnalyticsConsent(value: Consent): void {
   if (!ga4Configured || consent === value) return;
   consent = value;

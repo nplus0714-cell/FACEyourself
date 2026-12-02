@@ -2,6 +2,7 @@ import React from 'react';
 import { SITE_IDENTITY } from '../data/siteIdentity';
 
 const legalLinks = [
+  { href: '/manual#available-now', label: '內容與工具' },
   { href: '/privacy', label: '隱私權政策' },
   { href: '/terms', label: '使用條款' },
   { href: '/refund-policy', label: '退款與取消政策' },

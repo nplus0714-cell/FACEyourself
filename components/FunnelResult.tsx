@@ -7,11 +7,15 @@ import { ShareModal } from './ShareModal';
 import { submitNpcQuestion } from '../services/npcQuestionService';
 import { getFaceRadarData, getFaceScorePairs } from '../lib/faceScorePresentation';
 import { ReadingLayerPrototype } from './ReadingLayerPrototype';
+import { getRelatedGuideArticles } from '../data/guideJourney';
+import { isPlainNavigationClick } from '../lib/navigation';
+import { trackGa4JourneyEvent } from '../services/ga4Analytics';
 
 interface FunnelResultProps {
   dna: FaceScores;
   saveStatus?: 'cloud' | 'browser' | 'memory' | null;
   onOpenGuide: () => void;
+  onOpenArticle: (slug: string) => void;
   onLogin: () => void;
   initialEmail?: string;
 }
@@ -25,7 +29,7 @@ const PRIMARY_CHANNELS = [
   { label: 'TikTok', handle: '@face_tradernpc', href: 'https://www.tiktok.com/@face_tradernpc', Icon: Music2, color: 'text-[#2D2D2D]' },
 ] as const;
 
-export const FunnelResult: React.FC<FunnelResultProps> = ({ dna, saveStatus, onOpenGuide, onLogin, initialEmail = '' }) => {
+export const FunnelResult: React.FC<FunnelResultProps> = ({ dna, saveStatus, onOpenGuide, onOpenArticle, onLogin, initialEmail = '' }) => {
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -42,6 +46,7 @@ export const FunnelResult: React.FC<FunnelResultProps> = ({ dna, saveStatus, onO
     pairs: getFaceScorePairs(dna),
     radarData: getFaceRadarData(dna),
   }), [dna]);
+  const relatedArticles = getRelatedGuideArticles(dna);
 
   useEffect(() => {
     trackFunnelEvent('result_view');
@@ -85,7 +90,13 @@ export const FunnelResult: React.FC<FunnelResultProps> = ({ dna, saveStatus, onO
 
   const openGuide = () => {
     trackFunnelEvent('survival_guide_click');
+    trackGa4JourneyEvent({ name: 'cta_guide_click', placement: 'result' });
     onOpenGuide();
+  };
+
+  const saveResult = () => {
+    trackGa4JourneyEvent({ name: 'result_save_login_click' });
+    onLogin();
   };
 
   const openShare = () => {
@@ -102,8 +113,32 @@ export const FunnelResult: React.FC<FunnelResultProps> = ({ dna, saveStatus, onO
         showPrototypeControls={false}
         isUserType
         previewOnly
-        onUnlock={onLogin}
         resultVisualization={resultVisualization}
+        afterCore={
+          <div className="my-8 grid gap-4 sm:my-10 sm:grid-cols-[0.95fr_1.05fr]">
+            <section className="border border-[#B9AA9D] bg-[#F3EBE1] p-5 sm:p-6" aria-labelledby="save-guest-result">
+              <h2 id="save-guest-result" className="serif text-2xl leading-snug text-[#2D2D2D]">把這份結果留到下次</h2>
+              <p className="mt-2 text-sm leading-7 text-[#625A53]">{saveStatus === 'memory' ? '這份報告目前只在當前畫面。請先留在這裡閱讀。' : '免費帳號可回看這份報告，並接續完整人格分析。登入後會回到同一份結果。'}</p>
+              {saveStatus !== 'memory' && <button type="button" onClick={saveResult} className="mt-4 inline-flex min-h-11 items-center bg-[#4A382D] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#34261F]">免費登入保存這份結果</button>}
+            </section>
+            <section className="border border-[#D1D1C7] bg-white p-5 sm:p-6" aria-labelledby="guest-recommended-guide">
+              <h2 id="guest-recommended-guide" className="serif text-2xl leading-snug text-[#2D2D2D]">依你的交易偏好推薦</h2>
+              <p className="mt-2 text-sm leading-6 text-[#625A53]">從免費篇章挑一個想核對的問題。</p>
+              <ul className="mt-2 divide-y divide-[#E3DAD0]">
+                {relatedArticles.map((article) => <li key={article.slug}>
+                  <a href={`/watch/${article.slug}`} onClick={(event) => {
+                    trackGa4JourneyEvent({ name: 'cta_guide_click', placement: 'result', articleSlug: article.slug });
+                    if (!isPlainNavigationClick(event)) return;
+                    event.preventDefault();
+                    onOpenArticle(article.slug);
+                  }} className="flex min-h-11 items-center justify-between gap-2 py-2 text-sm font-medium text-[#4A382D] underline-offset-4 hover:underline">
+                    {article.title} <span aria-hidden="true">→</span>
+                  </a>
+                </li>)}
+              </ul>
+            </section>
+          </div>
+        }
       />
 
       <section className="relative mx-auto mt-12 min-h-[310px] max-w-3xl overflow-hidden border border-[#D1D1C7] bg-[#2D2D2D] text-white" aria-labelledby="guide-cta-title">
@@ -113,7 +148,11 @@ export const FunnelResult: React.FC<FunnelResultProps> = ({ dna, saveStatus, onO
           <p className="text-xs font-medium tracking-[0.22em] text-[#E9D39A]">FACE 交易生存指南</p>
           <h2 id="guide-cta-title" className="mt-3 serif text-3xl leading-[1.35] sm:text-4xl">下一步，學著走出去。</h2>
           <p className="mt-4 text-sm leading-7 text-white/85">從破繭、生存、進攻到歸真，慢慢整理出一套你做得出來的交易過程。</p>
-          <button type="button" onClick={openGuide} className="mt-7 w-fit border-b border-white/80 pb-1 text-sm font-medium text-white transition hover:border-[#E9D39A] hover:text-[#E9D39A]">看生存篇試讀，領取免費章節 →</button>
+          <a href="/guide/line" onClick={(event) => {
+            if (!isPlainNavigationClick(event)) return;
+            event.preventDefault();
+            openGuide();
+          }} className="mt-7 inline-flex min-h-11 w-fit items-center text-sm font-medium text-white underline decoration-white/80 underline-offset-4 transition hover:decoration-[#E9D39A]">閱讀破繭與生存免費篇章 →</a>
         </div>
       </section>
 

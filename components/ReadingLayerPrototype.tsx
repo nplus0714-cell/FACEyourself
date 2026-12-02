@@ -552,6 +552,7 @@ interface ReadingLayerPrototypeProps {
   compact?: boolean;
   previewOnly?: boolean;
   onUnlock?: () => void;
+  afterCore?: React.ReactNode;
   resultVisualization?: {
     pairs: ReadonlyArray<{
       label: string;
@@ -580,6 +581,7 @@ export const ReadingLayerPrototype: React.FC<ReadingLayerPrototypeProps> = ({
   compact = false,
   previewOnly = false,
   onUnlock,
+  afterCore,
   resultVisualization,
 }) => {
   const [selectedCode, setSelectedCode] = React.useState<ProfileCode>(() => resolveProfileCode(profileCode));
@@ -898,6 +900,8 @@ export const ReadingLayerPrototype: React.FC<ReadingLayerPrototypeProps> = ({
             </details>
           )}
         </SectionShell>
+
+        {afterCore}
 
         {!previewOnly && <SectionShell chapter={chapterMeta[1]} tinted collapseOnMobile>
           <div className={`overflow-hidden border border-[#D8CDBD] bg-white ${mirrorLayout.grid}`}>
