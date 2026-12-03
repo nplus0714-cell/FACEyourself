@@ -2,6 +2,7 @@ import React from 'react';
 import { CONTENT_CATALOG, ContentItem, ContentSeries } from '../data/contentCatalog';
 import { Language } from '../types';
 import { isPlainNavigationClick } from '../lib/navigation';
+import { FaceShortsSection } from './FaceShortsSection';
 
 interface ContentHubProps {
   hasDna: boolean;
@@ -88,6 +89,17 @@ export const ContentHub: React.FC<ContentHubProps> = ({ hasDna, isLoggedIn, hasS
             </div>
           </a>
         </nav>
+
+        <FaceShortsSection placement="content_hub" onNext={(path) => {
+          if (path === '/test') {
+            onStartTest();
+            return true;
+          }
+          const article = publishedArticles.find((item) => path === `/watch/${item.slug}`);
+          if (!article) return false;
+          openArticle(article);
+          return true;
+        }} />
 
         {topicArticles.length > 0 && <section id="topic-articles" aria-labelledby="topic-articles-heading" className="space-y-8 scroll-mt-8">
           <div className="flex flex-col gap-3 border-l-2 border-[#A05F54] pl-5 md:flex-row md:items-end md:justify-between md:gap-8 md:pl-7">

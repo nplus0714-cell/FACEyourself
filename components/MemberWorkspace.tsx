@@ -1,8 +1,10 @@
 import React from 'react';
+import type { FaceScores } from '../types';
+import { TradingReminderCard } from './TradingReminderCard';
 
 interface MemberWorkspaceProps {
   userName: string;
-  hasAssessmentResult: boolean;
+  assessment: FaceScores | null;
   onViewResult: () => void;
   onStartTest: () => void;
   onOpenGuide: () => void;
@@ -13,7 +15,7 @@ interface MemberWorkspaceProps {
 
 export const MemberWorkspace: React.FC<MemberWorkspaceProps> = ({
   userName,
-  hasAssessmentResult,
+  assessment,
   onViewResult,
   onStartTest,
   onOpenGuide,
@@ -26,10 +28,12 @@ export const MemberWorkspace: React.FC<MemberWorkspaceProps> = ({
       <p className="text-xs font-bold tracking-[0.2em] text-[#8C635B]">FACE Trader · 知己交易</p>
       <h1 className="mt-4 serif text-4xl leading-[1.4] text-[#2D2D2D] sm:text-5xl">{userName}，從你的 FACE 繼續</h1>
       <p className="mt-5 max-w-2xl text-base leading-8 text-[#70665D]">公開測驗是起點；登入後，你會在同一份結果上看到完整人格分析，並接著閱讀指南與探索其他已開放內容。</p>
-      <button type="button" onClick={hasAssessmentResult ? onViewResult : onStartTest} className="mt-7 min-h-12 bg-[#4A382D] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#34261F]">
-        {hasAssessmentResult ? '查看我的完整人格分析 →' : '先完成 FACE 測驗 →'}
+      <button type="button" onClick={assessment ? onViewResult : onStartTest} className="mt-7 min-h-12 bg-[#4A382D] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#34261F]">
+        {assessment ? '查看我的完整人格分析 →' : '先完成 FACE 測驗 →'}
       </button>
     </header>
+
+    {assessment && <div className="mt-9"><TradingReminderCard scores={assessment} /></div>}
 
     <section className="mt-9" aria-labelledby="member-path-title">
       <h2 id="member-path-title" className="serif text-3xl text-[#2D2D2D]">接著可以做什麼？</h2>

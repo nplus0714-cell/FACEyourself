@@ -1,6 +1,7 @@
 import { isPublishedContentSlug } from '../data/contentCatalogRoutes';
 import { FACE_MAP } from '../constants';
 import { readCampaignAttribution } from '../lib/campaignAttribution';
+import { FACE_SHORTS, type FaceShortId } from '../data/faceShorts';
 
 type Consent = 'granted' | 'denied';
 type PageParameters = { page_location: string; page_referrer: string; page_title: string };
@@ -10,9 +11,15 @@ type GoogleTagWindow = Window & {
 } & Partial<Record<`ga-disable-${string}`, boolean>>;
 
 const consentKey = 'face_ga4_consent_v1';
-const measurementId = import.meta.env.VITE_GA4_MEASUREMENT_ID?.trim() ?? '';
-export const ga4Configured = /^G-[A-Z0-9]{5,20}$/.test(measurementId)
-  && typeof window !== 'undefined' && window.location.hostname === 'faceyourself.vercel.app';
+const hostname = typeof window === 'undefined' ? '' : window.location.hostname;
+const entryCampaign = hostname ? readCampaignAttribution(new URLSearchParams(location.search)) : {};
+const debugVisit = entryCampaign.source === 'face_qa';
+const productionTag = hostname === 'faceyourself.vercel.app' ? import.meta.env.VITE_GA4_MEASUREMENT_ID : undefined;
+const qaTag = hostname.endsWith('.vercel.app') && hostname !== 'faceyourself.vercel.app' && debugVisit
+  ? import.meta.env.VITE_GA4_QA_MEASUREMENT_ID
+  : undefined;
+const measurementId = (productionTag ?? qaTag)?.trim() ?? '';
+export const ga4Configured = /^G-[A-Z0-9]{5,20}$/.test(measurementId);
 
 const publicPaths = new Set([
   '/', '/test', '/my-result', '/types', '/types/compatibility', '/watch', '/survival-kit',
@@ -28,7 +35,7 @@ export function isMeasuredPath(path: string): boolean {
 
 const gaWindow = globalThis as unknown as GoogleTagWindow;
 const disableKey = `ga-disable-${measurementId}` as const;
-const campaign = ga4Configured ? readCampaignAttribution(new URLSearchParams(location.search)) : {};
+const campaign = ga4Configured ? entryCampaign : {};
 let entryReferrer = '';
 try {
   const referrer = new URL(document.referrer);
@@ -70,6 +77,7 @@ function initializeTag(page: PageParameters) {
     send_page_view: false,
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
+    ...(debugVisit ? { debug_mode: true } : {}),
   });
   const script = document.createElement('script');
   script.async = true;
@@ -126,12 +134,14 @@ type JourneyEvent =
   | { name: 'cta_quiz_click'; placement: 'hero' | 'preview' | 'retest' }
   | { name: 'cta_guide_click'; placement: 'hero' | 'guide_list' | 'result'; articleSlug?: string }
   | { name: 'guide_to_quiz_click'; placement: 'article_footer' | 'guide_footer'; articleSlug: string }
+  | { name: 'short_video_outbound_click' | 'short_video_next_click'; placement: 'home' | 'content_hub' | 'article_footer'; videoId: FaceShortId }
   | { name: 'result_save_login_click' | 'result_saved_to_account' };
 
 export function trackGa4JourneyEvent(event: JourneyEvent): void {
   const path = location.pathname;
   if (!ga4Configured || consent !== 'granted' || !isMeasuredPath(path)) return;
   if ('articleSlug' in event && event.articleSlug && !isPublishedContentSlug(event.articleSlug)) return;
+  if ('videoId' in event && !FACE_SHORTS.some((video) => video.id === event.videoId)) return;
 
   try {
     trackGa4Page(path);
@@ -140,6 +150,7 @@ export function trackGa4JourneyEvent(event: JourneyEvent): void {
       send_to: measurementId,
       ...('placement' in event ? { placement: event.placement } : {}),
       ...('articleSlug' in event && event.articleSlug ? { article_slug: event.articleSlug } : {}),
+      ...('videoId' in event ? { video_id: event.videoId } : {}),
     });
   } catch (error) {
     console.warn('Unable to record GA4 journey event', error);

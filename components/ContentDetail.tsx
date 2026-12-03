@@ -5,6 +5,7 @@ import { createReadingSessionId, recordContentReading } from '../services/conten
 import { getPaidArticleMarkdown } from '../services/paidContent';
 import { isPlainNavigationClick } from '../lib/navigation';
 import { GuideQuizPrompt } from './GuideQuizPrompt';
+import { FaceShortsSection } from './FaceShortsSection';
 
 interface ContentDetailProps {
   item: ContentItem;
@@ -173,6 +174,10 @@ export const ContentDetail: React.FC<ContentDetailProps> = ({ item, isLoggedIn, 
         <div className="mx-auto max-w-[44rem]">
           <GuideQuizPrompt articleSlug={item.slug} placement="article_footer" onStartTest={onStartTest} />
         </div>
+      )}
+
+      {item.kind === 'article' && !item.requiresLogin && !item.requiresPurchase && (
+        <FaceShortsSection placement="article_footer" articleSlug={item.slug} />
       )}
 
       {item.kind === 'article' && !isLocked && <section className="mt-16 grid overflow-hidden border border-[#B9AA9D] bg-[#F7F4EF] md:grid-cols-[1fr_auto]">

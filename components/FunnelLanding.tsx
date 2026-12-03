@@ -3,6 +3,7 @@ import { FACE_MAP } from '../constants';
 import { getFaceScorePairs } from '../lib/faceScorePresentation';
 import { isPlainNavigationClick } from '../lib/navigation';
 import { trackGa4JourneyEvent } from '../services/ga4Analytics';
+import { FaceShortsSection } from './FaceShortsSection';
 
 interface FunnelLandingProps {
   hasResult: boolean;
@@ -120,6 +121,18 @@ export const FunnelLanding: React.FC<FunnelLandingProps> = ({ hasResult, isLogge
           <a href="/guide/line" onClick={(event) => openGuide(event, 'guide_list')} className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-[#4A382D] underline underline-offset-4">看所有免費篇章 →</a>
         </div>
       </section>
+
+      <div className="mx-auto max-w-5xl px-6 pt-9 sm:px-10 sm:pt-12">
+        <FaceShortsSection placement="home" onNext={(path) => {
+          if (path === '/test') {
+            onStartTest();
+            return true;
+          }
+          if (!path.startsWith('/watch/')) return false;
+          onOpenArticle(path.slice('/watch/'.length));
+          return true;
+        }} />
+      </div>
 
       <section className="mx-auto max-w-5xl px-6 py-9 sm:px-10 sm:py-12" aria-labelledby="home-method-title">
         <h2 id="home-method-title" className="serif text-2xl text-[#2D2D2D]">FACE 怎麼幫你看懂交易習慣</h2>

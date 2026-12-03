@@ -26,6 +26,7 @@ import { AnalyticsConsent } from './components/AnalyticsConsent';
 import { clearLocalAssessmentProgress } from './services/localAssessmentProgress';
 import { FunnelLanding } from './components/FunnelLanding';
 import { PageLoadingFallback } from './components/PageLoadingFallback';
+import { TradingReminderCard } from './components/TradingReminderCard';
 
 // Keep the public funnel lightweight; the existing deeper surfaces load only
 // when their routes are visited.
@@ -785,6 +786,7 @@ const App: React.FC = () => {
                 navigateTo('survival-guide-full');
               }} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[#4A382D] underline underline-offset-4">接著看免費交易生存指南 →</a>
             </div>
+            <TradingReminderCard scores={state.dna} />
             <Dashboard
               dna={state.dna}
               daily={state.tempDaily || undefined}
@@ -849,7 +851,18 @@ const App: React.FC = () => {
       {view === 'about-face' && <AboutFace onGoToMirrorTrade={() => navigateTo('mirror-trade')} onOpenCoach={() => navigateTo('coach-profile')} onStartTest={() => navigateTo('dna-test')} onExploreTypes={() => navigateTo('role-gallery')} onOpenContent={() => navigateTo('content-hub')} onOpenGuide={() => navigateTo('survival-kit')} />}
       {view === 'coach-profile' && <CoachProfile onStartTest={() => navigateTo('dna-test')} onBackToAbout={() => navigateTo('about-face')} />}
       {view === 'mirror-trade' && <MirrorTrade user={state.user} onLogin={handleLogin} />}
-      {view === 'member-home' && !FEATURE_FLAGS.dailyAwareness && state.user && <MemberWorkspace userName={state.user.name} hasAssessmentResult={!!state.dna && hydratedMemberId === state.user.id} onViewResult={() => navigateTo('dashboard')} onStartTest={() => navigateTo('dna-test')} onOpenGuide={() => navigateTo('survival-kit')} onOpenContent={() => navigateTo('content-hub')} onOpenGallery={() => navigateTo('role-gallery')} onOpenMirrorTrade={() => navigateTo('mirror-trade')} />}
+      {view === 'member-home' && !FEATURE_FLAGS.dailyAwareness && state.user && (
+        <MemberWorkspace
+          userName={state.user.name}
+          assessment={hydratedMemberId === state.user.id ? state.dna : null}
+          onViewResult={() => navigateTo('dashboard')}
+          onStartTest={() => navigateTo('dna-test')}
+          onOpenGuide={() => navigateTo('survival-guide-full')}
+          onOpenContent={() => navigateTo('content-hub')}
+          onOpenGallery={() => navigateTo('role-gallery')}
+          onOpenMirrorTrade={() => navigateTo('mirror-trade')}
+        />
+      )}
       {view === 'member-home' && !FEATURE_FLAGS.dailyAwareness && !state.user && <div className="mx-auto max-w-xl py-24 text-center"><p className="text-sm leading-8 text-[#70665D]">登入後可接續測驗結果、完整人格分析與會員內容。</p><button type="button" onClick={handleLogin} className="mt-8 bg-[#2D2D2D] px-8 py-4 text-sm font-bold text-white">登入我的 FACE</button></div>}
       {view === 'member-home' && FEATURE_FLAGS.dailyAwareness && state.user && <MemberHome user={state.user} dna={state.dna} onViewResult={() => navigateTo('dashboard')} onStartTest={() => navigateTo('dna-test')} onStartAwareness={() => void openDailyAwareness()} onOpenContent={() => navigateTo('content-hub')} onNicknameChange={(nickname) => setState((previous) => previous.user ? { ...previous, user: { ...previous.user, name: nickname } } : previous)} hasSurvivalKitAccess={hasSurvivalKitAccess} />}
       {view === 'member-home' && FEATURE_FLAGS.dailyAwareness && !state.user && <div className="mx-auto max-w-xl py-24 text-center"><p className="text-sm leading-8 text-[#70665D]">登入後可以保存測驗結果、回看變化，並使用 RATE 鏡相診股。</p><button type="button" onClick={handleLogin} className="mt-8 bg-[#2D2D2D] px-8 py-4 text-sm font-bold text-white">登入並保存結果</button></div>}

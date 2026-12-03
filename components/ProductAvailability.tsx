@@ -8,7 +8,7 @@ const productTiers = [
   },
   {
     title: '免費會員',
-    copy: '保存測驗結果，回看完整人格分析。也可登入體驗 RATE 的持倉整理示範。',
+    copy: '保存測驗結果，回看完整人格分析與進場前核對卡。也可登入體驗 RATE 的持倉整理示範。',
     links: [{ href: '/my-result', label: '查看我的結果' }, { href: '/mirror-trade', label: '了解 RATE 示範' }],
   },
   {
