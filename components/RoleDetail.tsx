@@ -3,7 +3,7 @@ import { CalendarCheck, RefreshCw, ShieldCheck } from 'lucide-react';
 import { PersonalityProfile } from '../types';
 import { PERSONALITY_EDITORIAL } from '../data/personalityEditorial';
 import { PERSONALITY_EDITORIAL_V2 } from '../data/personalityEditorialV2';
-import { MASTER_PORTRAIT_BY_CODE } from '../data/masterPortraits';
+import { MASTER_PORTRAIT_ALT_BY_CODE, MASTER_PORTRAIT_BY_CODE } from '../data/masterPortraits';
 import { FACE_MAP } from '../constants';
 import { RoleDetailV2 } from './RoleDetailV2';
 import { RoleDetailPrototype } from './RoleDetailPrototype';
@@ -161,7 +161,7 @@ export const RoleDetail: React.FC<RoleDetailProps> = ({ role, isUserType, onBack
                     <figure className="overflow-hidden border border-[#D1D1C7] bg-[#FBFAF7]">
                       <img
                         src={masterPortraitUrl}
-                        alt={`${editorial.master.name} 的投資大師肖像`}
+                        alt={MASTER_PORTRAIT_ALT_BY_CODE[role.code] ?? `${editorial.master.name} 的投資大師肖像`}
                         className="aspect-square h-full w-full object-contain"
                       />
                     </figure>

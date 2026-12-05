@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { PersonalityProfile } from '../types';
 import { PERSONALITY_EDITORIAL_V2, DiscomfortItemV2, TreasureV2 } from '../data/personalityEditorialV2';
-import { MASTER_PORTRAIT_BY_CODE } from '../data/masterPortraits';
+import { MASTER_PORTRAIT_ALT_BY_CODE, MASTER_PORTRAIT_BY_CODE } from '../data/masterPortraits';
 
 interface RoleDetailV2Props {
   role: PersonalityProfile;
@@ -265,12 +265,14 @@ export const RoleDetailV2: React.FC<RoleDetailV2Props> = ({ role, isUserType, on
               <div className="mt-4 grid gap-5 sm:grid-cols-[10.5rem_1fr] sm:items-start">
                 {masterPortrait && (
                   <figure className="overflow-hidden border border-[#D1D1C7] bg-[#FBFAF7]">
-                    <img src={masterPortrait} alt={editorial.master.name} className="aspect-square h-full w-full object-cover" />
+                    <img src={masterPortrait} alt={MASTER_PORTRAIT_ALT_BY_CODE[role.code] ?? editorial.master.name} className="aspect-square h-full w-full object-cover" />
                   </figure>
                 )}
                 <div>
                   <h2 className="serif text-2xl leading-[1.6] text-[#2D2D2D]">{editorial.master.name}</h2>
-                  <p className="mt-3 text-base leading-[2] text-[#5F574F]">{renderRich(editorial.master.body)}</p>
+                  {editorial.master.body.split('\n\n').map((paragraph) => (
+                    <p key={paragraph} className="mt-3 text-base leading-[2] text-[#5F574F]">{renderRich(paragraph)}</p>
+                  ))}
                 </div>
               </div>
             </div>

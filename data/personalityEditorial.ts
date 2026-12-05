@@ -1524,9 +1524,9 @@ export const PERSONALITY_EDITORIAL: Partial<Record<string, PersonalityEditorial>
     ],
     "portrait": "謹慎的象群守護者，試圖用笨重身軀跳輕靈舞步。\n\n習慣分散且時刻警戒頻繁調度——你不是不夠靈活，你只是覺得每一道防線都值得親自檢查一遍。",
     "master": {
-      "name": "理查·丹尼斯（海龜交易法）× 艾德·塞柯塔",
-      "description": "系統化趨勢跟隨、嚴格停損、紀律分散——把交易變成一套可複製的規則。",
-      "quote": "「順勢而為，把虧損砍在小的時候。」"
+      "name": "班傑明·葛拉漢（Benjamin Graham）",
+      "description": "依流動資產扣除負債後的價值找便宜股，分散持股，並預先訂好獲利目標與持有期限。",
+      "quote": "葛拉漢把市場比成每天來報價的「市場先生」，由你決定要不要交易。"
     },
     "decision": {
       "title": "控制強迫症與無效忙碌",
@@ -1658,8 +1658,8 @@ export const PERSONALITY_EDITORIAL: Partial<Record<string, PersonalityEditorial>
     ],
     "portrait": "溫和但固執。\n\n依靠直覺、信任與人情決策。認定公司便誓死守護持有到天荒地老——別人在看財報，你在看這家公司「值不值得相信」。",
     "master": {
-      "name": "菲利普·費雪（Philip Fisher）",
-      "description": "深度質化研究（閒聊法），只買自己徹底懂的好公司，集中抱到天荒地老。",
+      "name": "菲利普·費雪（Philip Fisher）× 基斯·吉爾（咆哮小貓 Roaring Kitty）",
+      "description": "費雪以閒聊法深入研究企業，集中持有少數看懂的公司。咆哮小貓在網路上公開持倉與研究理由，股價大起大落時仍持有。",
       "quote": "「買進最好的公司，然後幾乎永遠不要賣。」"
     },
     "decision": {

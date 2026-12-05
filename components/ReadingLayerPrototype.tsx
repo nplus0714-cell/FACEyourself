@@ -5,7 +5,7 @@ import { FACE_MAP } from '../constants';
 import { FACE_2_PROTOTYPES, type FaceProfilePrototype } from '../data/faceProfilePrototype';
 import { getDecisionAction, getTalentPsychology } from '../lib/faceProfileCopy';
 import { PERSONALITY_EDITORIAL_V2 } from '../data/personalityEditorialV2';
-import { MASTER_PORTRAIT_BY_CODE } from '../data/masterPortraits';
+import { MASTER_PORTRAIT_ALT_BY_CODE, MASTER_PORTRAIT_BY_CODE } from '../data/masterPortraits';
 import { FEATURE_FLAGS } from '../config/featureFlags';
 import { FACE_READING_CHAPTERS } from '../data/faceReadingChapters';
 import { GUEST_PROFILE_HOOKS } from '../data/guestProfileHooks';
@@ -888,11 +888,15 @@ export const ReadingLayerPrototype: React.FC<ReadingLayerPrototypeProps> = ({
               </summary>
               <div className="editorial-master-divider grid gap-0 border-t border-[#D8CDBD] sm:grid-cols-[11rem_1fr]">
                 <figure className="overflow-hidden bg-[#F4EEE7]">
-                  <img src={masterPortrait} alt={editorialProfile.master.name} width="1254" height="1254" loading="lazy" decoding="async" className="block h-auto w-full object-contain object-top" />
+                  <img src={masterPortrait} alt={MASTER_PORTRAIT_ALT_BY_CODE[selectedCode] ?? editorialProfile.master.name} width="1254" height="1254" loading="lazy" decoding="async" className="block h-auto w-full object-contain object-top" />
                 </figure>
                 <div className="editorial-master-divider border-t border-[#D8CDBD] px-5 py-6 sm:border-l sm:border-t-0 md:px-7 md:py-7">
                   <p className="editorial-master-name editorial-subhead serif text-[1.35rem] font-normal leading-[1.6] text-[#3C332E]">{editorialProfile.master.name}</p>
-                  <p className="editorial-body-m editorial-supporting serif mt-3 text-[1rem] font-normal leading-8 text-[#5F574F]">{renderRich(editorialProfile.master.body)}</p>
+                  {editorialProfile.master.body.split('\n\n').map((paragraph) => (
+                    <p key={paragraph} className="editorial-body-m editorial-supporting serif mt-3 text-[1rem] font-normal leading-8 text-[#5F574F]">
+                      {renderRich(paragraph)}
+                    </p>
+                  ))}
                 </div>
               </div>
             </details>

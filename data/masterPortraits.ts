@@ -17,3 +17,9 @@ export const MASTER_PORTRAIT_BY_CODE: Record<string, string> = {
   PITC: '/images/masters/master-15-nassim-taleb.webp',
   PITD: '/images/masters/master-16-david-tepper.webp',
 };
+
+/** Actual subjects of the existing portraits when they differ from the Legend text. */
+export const MASTER_PORTRAIT_ALT_BY_CODE: Partial<Record<string, string>> = {
+  PRTD: '史丹利·德魯肯米勒（Stanley Druckenmiller）的既有肖像',
+  PILC: '菲利普·費雪（Philip Fisher）的肖像',
+};
