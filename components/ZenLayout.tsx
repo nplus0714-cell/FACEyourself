@@ -72,7 +72,8 @@ export const ZenLayout: React.FC<ZenLayoutProps> = ({
     onViewChange?.(view);
   };
 
-  const isAssessmentView = activeView === 'dna-test' || activeView === 'daily-test';
+  const isFaceQuiz = activeView === 'dna-test';
+  const isAssessmentView = isFaceQuiz || activeView === 'daily-test';
 
   useEffect(() => {
     setIsMobileNavOpen(false);
@@ -102,15 +103,15 @@ export const ZenLayout: React.FC<ZenLayoutProps> = ({
   }, [activeView]);
 
   return (
-    <div className={`face-site min-h-screen relative flex flex-col items-center transition-colors duration-1000 bg-zen-paper px-4 sm:px-6 md:px-8 py-4 sm:py-6 md:py-12`}>
+    <div className={`face-site min-h-screen relative flex flex-col items-center transition-colors duration-1000 bg-zen-paper px-4 sm:px-6 md:px-8 ${isFaceQuiz ? 'py-3 sm:py-5 md:py-6' : 'py-4 sm:py-6 md:py-12'}`}>
       <a href="#main-content" className="fixed left-4 top-3 z-[200] -translate-y-24 bg-[#2D2D2D] px-5 py-3 text-sm font-bold text-white shadow-xl transition-transform focus:translate-y-0">
         跳到主要內容
       </a>
       <div className={`${(wide ? 'max-w-6xl' : 'max-w-4xl') + ' w-full'} transition-all duration-500`}>
         
         {/* Header - 質感深度優化 */}
-        <header className={`${isAssessmentView ? 'mb-5 md:mb-8' : isLanding ? 'mb-0' : 'mb-10 md:mb-16'} text-center relative`}>
-          <div className={`flex items-center gap-3 mb-7 md:mb-9 ${showAccountActions ? 'justify-between' : 'justify-center'}`}>
+        <header className={`${isFaceQuiz ? 'mb-2' : isAssessmentView ? 'mb-5 md:mb-8' : isLanding ? 'mb-0' : 'mb-10 md:mb-16'} text-center relative`}>
+          <div className={`flex items-center gap-3 ${isFaceQuiz ? '' : 'mb-7 md:mb-9'} ${showAccountActions ? 'justify-between' : 'justify-center'}`}>
             <a
               href="/"
               className="group flex items-center gap-3"

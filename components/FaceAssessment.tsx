@@ -5,6 +5,8 @@ import {
   FACE_BASELINE_V2_VERSION,
   FACE_V2_AGREEMENT_SCALE,
 } from '../data/faceQuestionsV2';
+import { FACE_SCENARIO_VISUALS } from '../data/faceScenarioVisuals';
+import { FaceScenarioVisual } from './FaceScenarioVisual';
 import {
   completeFaceAssessmentRun,
   startAssessmentRun,
@@ -21,7 +23,6 @@ import type {
   AssessmentAnswer,
   FaceAssessmentMeta,
   FaceDimension,
-  FaceQuestion,
   FaceScores,
   FaceTrait,
 } from '../types';
@@ -29,20 +30,6 @@ import type {
 type FaceResponse = AssessmentAnswer['selected_option'];
 type AgreementResponse = Extract<FaceResponse, 'very_agree' | 'somewhat_agree' | 'neutral' | 'somewhat_disagree' | 'very_disagree'>;
 type BipolarResponse = Extract<FaceResponse, 'very_a' | 'somewhat_a' | 'balanced' | 'somewhat_b' | 'very_b'>;
-
-const DIMENSION_LABELS = {
-  FOCUS: 'F｜獲利動機',
-  ANALYSIS: 'A｜決策邏輯',
-  CYCLE: 'C｜交易週期',
-  EXPOSURE: 'E｜資金管理',
-} as const;
-
-const MOBILE_DIMENSION_LABELS: Record<keyof typeof DIMENSION_LABELS, string> = {
-  FOCUS: '獲利動機',
-  ANALYSIS: '決策邏輯',
-  CYCLE: '交易週期',
-  EXPOSURE: '資金管理',
-};
 
 const TYPE_LABELS = {
   scenario: '情境量尺',
@@ -83,7 +70,7 @@ const BIPOLAR_RESPONSES: Array<{ id: BipolarResponse; label: string }> = [
   { id: 'very_b', label: '非常接近 B' },
 ];
 
-const AGREEMENT_COLORS = [
+const SCALE_COLORS = [
   'border-[#8C635B] bg-[#8C635B] text-white shadow-md',
   'border-[#C8A99E] bg-[#F4E8E3] text-[#6D4F47]',
   'border-[#D1D1C7] bg-white text-[#5D5D56]',
@@ -91,13 +78,15 @@ const AGREEMENT_COLORS = [
   'border-[#56616A] bg-[#56616A] text-white shadow-md',
 ] as const;
 
-const BIPOLAR_COLORS = [
-  'border-[#8C635B] bg-[#8C635B] text-white shadow-md',
-  'border-[#C8A99E] bg-[#F4E8E3] text-[#6D4F47]',
-  'border-[#D1D1C7] bg-white text-[#5D5D56]',
-  'border-[#BFC8CC] bg-[#E9EFF0] text-[#47575D]',
-  'border-[#56616A] bg-[#56616A] text-white shadow-md',
-] as const;
+const ANSWER_BUTTON = 'flex min-h-14 min-w-0 touch-manipulation items-center justify-center rounded-md border py-2 text-center font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#51443D] aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-[#51443D] disabled:cursor-wait disabled:opacity-60';
+const ANSWER_LINK = 'min-h-11 touch-manipulation rounded px-1.5 text-xs text-[#66564D] underline-offset-4 hover:underline aria-pressed:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#51443D]';
+const BINARY_COLORS = {
+  a: 'border-[#D8B4AA] bg-[#F8E8E4] text-[#733E37] hover:bg-[#F1D7D0] active:bg-[#ECC9BF]',
+  b: 'border-[#B6C8D0] bg-[#E8EFF2] text-[#365465] hover:bg-[#DCE8ED] active:bg-[#CDDFE7]',
+} as const;
+
+const mobileQuestionImage = (filename: string, width: 480 | 800) =>
+  `/images/questions/v2/mobile/${width}/face-mobile-${filename}`;
 
 const DIMENSION_TRAITS: Record<FaceDimension, [FaceTrait, FaceTrait]> = {
   FOCUS: ['A', 'P'],
@@ -250,6 +239,12 @@ interface FaceAssessmentProps {
   ownerId?: string;
 }
 
+interface ImagePreview {
+  side: string;
+  label: string;
+  src: string;
+}
+
 export const FaceAssessment: React.FC<FaceAssessmentProps> = ({ onComplete, ownerId }) => {
   const [initialProgress] = useState(getLocalAssessmentProgress);
   const [step, setStep] = useState(initialProgress?.step ?? 0);
@@ -258,21 +253,35 @@ export const FaceAssessment: React.FC<FaceAssessmentProps> = ({ onComplete, owne
     initialProgress && (initialProgress.step > 0 || Object.keys(initialProgress.answers).length > 0),
   ));
   const [isSaving, setIsSaving] = useState(false);
+  const [imagePreview, setImagePreview] = useState<ImagePreview | null>(null);
+  const [isImageZoomed, setIsImageZoomed] = useState(false);
   const clientRunIdRef = useRef<string | null>(null);
   const runIdRef = useRef<string | null>(null);
   const runPromiseRef = useRef<Promise<string> | null>(null);
   const questionHeadingRef = useRef<HTMLHeadingElement>(null);
-  const previousStepRef = useRef(step);
+  const questionContentRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const answerDockRef = useRef<HTMLDivElement>(null);
+  const imageDialogRef = useRef<HTMLDialogElement>(null);
+  const previousStepRef = useRef<number | null>(null);
   const trackedAnswers = useRef(new Set(Object.keys(initialProgress?.answers ?? {})));
   const finishingRef = useRef(false);
   const question = FACE_BASELINE_V2_QUESTIONS[step];
 
   useEffect(() => {
     if (previousStepRef.current === step) return;
-    previousStepRef.current = step;
+    const stepChanged = previousStepRef.current !== null;
     const frame = window.requestAnimationFrame(() => {
-      questionHeadingRef.current?.focus({ preventScroll: true });
-      questionHeadingRef.current?.scrollIntoView({ block: 'center', behavior: 'auto' });
+      previousStepRef.current = step;
+      if (stepChanged) questionHeadingRef.current?.focus({ preventScroll: true });
+      const content = questionContentRef.current;
+      const dock = answerDockRef.current;
+      if (!content || !dock) return;
+      const { top, bottom } = content.getBoundingClientRect();
+      const progressBottom = progressRef.current?.getBoundingClientRect().bottom ?? 0;
+      if (top < progressBottom + 4 || bottom > dock.getBoundingClientRect().top - 12) {
+        content.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
     });
     return () => window.cancelAnimationFrame(frame);
   }, [step]);
@@ -379,210 +388,212 @@ export const FaceAssessment: React.FC<FaceAssessmentProps> = ({ onComplete, owne
     runPromiseRef.current = null;
   };
 
-  const renderChoice = (item: FaceQuestion['options'][number]) => {
-    const isOptionA = item.id === 'a';
-    const optionTone = isOptionA
-      ? 'border-[#E7C0BA] bg-[#FCF2F0] hover:border-[#B8776D] hover:bg-[#F6E0DC]'
-      : 'border-[#BFCCD3] bg-[#F0F5F7] hover:border-[#718792] hover:bg-[#E0EBEF]';
-    const labelTone = isOptionA ? 'text-[#8C635B]' : 'text-[#56616A]';
-
-    return (
-    <button
-      key={item.id}
-      type="button"
-      onClick={() => choose(item.id === 'a' ? 'A' : 'B')}
-      disabled={isSaving}
-      className={`flex w-full items-center gap-5 border p-6 text-left shadow-sm transition-all duration-300 disabled:cursor-wait disabled:opacity-60 ${optionTone}`}
+  const scale = question.responseMode === 'bipolar' ? BIPOLAR_RESPONSES
+    : question.responseMode === 'agreement' ? AGREEMENT_RESPONSES : null;
+  const { images } = question;
+  const illustrations = !question.compositeImage && images && question.options?.map(({ id, label }, index) => {
+    const { assetKey, src } = images[index];
+    const mobileFilename = src?.match(/\/original-split\/face-original-(\d{2}-[ab]\.webp)$/)?.[1];
+    return { assetKey, src, id, label, mobileFilename };
+  });
+  const scenarioVisual = FACE_SCENARIO_VISUALS[question.id];
+  const prompt = (
+    <h2
+      ref={questionHeadingRef}
+      id="assessment-question"
+      tabIndex={-1}
+      aria-describedby={scenarioVisual ? 'assessment-question-position assessment-scenario-context assessment-scenario-summary' : 'assessment-question-position'}
+      className="face-assessment-question text-lg leading-[1.5] text-[#2D2D2D] focus:outline-none sm:text-xl"
     >
-      <span className={`shrink-0 font-mono text-[11px] tracking-[0.18em] ${labelTone}`}>
-        OPTION {item.id.toUpperCase()}
-      </span>
-      <span className="serif text-lg leading-relaxed text-[#2D2D2D]">{item.label}</span>
-    </button>
-    );
-  };
+      {scenarioVisual?.question ?? question.prompt}
+    </h2>
+  );
 
   return (
-    <div className="mx-auto flex min-h-[72vh] max-w-5xl flex-col justify-center px-0 sm:px-4 py-2 md:px-8 md:py-4 fade-in">
-      <div className="mb-6 md:mb-8 space-y-5 md:space-y-6 text-center">
-        {showResumeNotice && (
-          <div className="flex flex-col gap-3 border border-[#CDBDB0] bg-[#F7F1EC] px-4 py-3 text-left sm:flex-row sm:items-center sm:justify-between" role="status" aria-live="polite">
-            <p className="text-sm leading-6 text-[#5F574F]">
-              已從這台裝置的第 {step + 1} 題接續，上次作答會保留。完成測驗後，這份暫存進度會自動清除。
-            </p>
-            <button type="button" onClick={restartAssessment} className="min-h-11 shrink-0 border-b border-[#8C635B] px-1 text-sm font-medium text-[#7A5148] transition hover:text-[#2D2D2D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C635B]">
-              重新開始
-            </button>
-          </div>
-        )}
-        <div className="grid grid-cols-4 overflow-hidden border border-[#D1D1C7]/60 bg-white/40 shadow-sm">
-          {Object.entries(DIMENSION_LABELS).map(([dimension, label]) => (
-            <div
-              key={dimension}
-              className="border-r border-[#D1D1C7]/60 px-1 py-2.5 text-[11px] tracking-normal text-[#5D5D56] last:border-r-0 md:py-3 md:text-xs"
-            >
-              <span className="sm:hidden">{MOBILE_DIMENSION_LABELS[dimension as keyof typeof DIMENSION_LABELS]}</span>
-              <span className="hidden sm:inline">{label}</span>
-            </div>
-          ))}
+    <div className="face-assessment mx-auto max-w-xl">
+      <h1 className="serif text-center text-xl tracking-wide text-[#2D2D2D]">FACE 交易人格測驗</h1>
+      {step === 0 && <p className="mt-1 text-center text-xs leading-5 text-[#625A53]">約 5 分鐘・免費・免登入看結果</p>}
+      <div ref={progressRef} className="face-assessment-progress py-2.5">
+        <div className="flex justify-between text-xs leading-5 text-[#66564D]">
+          <span>{TYPE_LABELS[question.type]}</span>
+          <span id="assessment-question-position">第 {step + 1} 題 / {FACE_BASELINE_V2_QUESTION_COUNT}</span>
         </div>
-        <div className="space-y-2">
-          <p className="font-mono text-[11px] font-bold tracking-[0.18em] text-[#8C635B]">{TYPE_LABELS[question.type]}</p>
-          <h1 className="serif text-xl tracking-wide text-[#2D2D2D]">FACE 交易人格測驗</h1>
-          <div className="mx-auto max-w-lg pt-2" aria-label={`測驗進度：第 ${step + 1} 題，共 ${FACE_BASELINE_V2_QUESTION_COUNT} 題`}>
-            <div className="relative h-5">
-              <div className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-[#D1D1C7]"></div>
-              <div className="absolute left-0 top-1/2 h-0.5 -translate-y-1/2 bg-[#8C635B] transition-all duration-500" style={{ width: `${((step + 1) / FACE_BASELINE_V2_QUESTION_COUNT) * 100}%` }}></div>
-              <div className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#8C635B] shadow-sm transition-all duration-500" style={{ left: `${((step + 1) / FACE_BASELINE_V2_QUESTION_COUNT) * 100}%` }}></div>
-            </div>
-            <div className="flex justify-between font-mono text-[11px] tracking-[0.06em] text-[#8C7E6D]">
-              <span>START</span>
-              <span id="assessment-question-position">第 {step + 1} 題 / {FACE_BASELINE_V2_QUESTION_COUNT}</span>
-              <span>FINISH</span>
-            </div>
-          </div>
+        <div
+          className="mt-1 h-1 overflow-hidden rounded-full bg-[#DED7CE]"
+          role="progressbar"
+          aria-label="測驗進度"
+          aria-valuemin={0}
+          aria-valuemax={FACE_BASELINE_V2_QUESTION_COUNT}
+          aria-valuenow={step + 1}
+        >
+          <div className="h-full rounded-full bg-[#8C635B] motion-safe:transition-[width]" style={{ width: `${((step + 1) / FACE_BASELINE_V2_QUESTION_COUNT) * 100}%` }} />
         </div>
       </div>
-
-      <div className="space-y-7">
-        <div className="space-y-3 text-center">
-          {question.type === 'image' && <p className="text-sm text-[#8C7E6D]">不要想太久，選第一眼比較像你的畫面。</p>}
-          {question.type === 'intuition' && <p className="text-sm text-[#8C7E6D]">先選第一個直覺反應。</p>}
-          {question.responseMode === 'bipolar' && <p className="text-sm text-[#8C7E6D]">先看兩端的做法，再選擇你通常落在哪個位置。</p>}
-          {question.scenarioGroup && (
-            <div className="mx-auto max-w-lg border-b border-[#D1D1C7] pb-3">
-              <div className="flex items-center justify-between text-[11px] font-bold tracking-[0.12em] text-[#8C635B]"><span>{question.scenarioGroup} · {question.scenarioGroupTitle}</span><span>情境進展 {question.scenarioStage} / 2</span></div>
-              <div className="mt-2 grid grid-cols-2 gap-2">{[1, 2].map((stage) => <span key={stage} className={`h-1 ${stage <= (question.scenarioStage ?? 0) ? 'bg-[#8C635B]' : 'bg-[#DED7CE]'}`} />)}</div>
-            </div>
-          )}
-          <h2 ref={questionHeadingRef} tabIndex={-1} aria-describedby="assessment-question-position" className="serif px-2 text-xl leading-[1.7] text-[#2D2D2D] focus:outline-none md:text-2xl">{question.prompt}</h2>
+      {showResumeNotice && (
+        <div className="mb-2 flex flex-col gap-2 rounded-lg border border-[#CDBDB0] bg-[#F7F1EC] px-3 py-2 text-left sm:flex-row sm:items-center sm:justify-between" role="status" aria-live="polite">
+          <p className="text-sm leading-6 text-[#5F574F]">
+            已從這台裝置的第 {step + 1} 題接續，上次作答會保留。完成測驗後，這份暫存進度會自動清除。
+          </p>
+          <button type="button" onClick={restartAssessment} className="min-h-11 shrink-0 border-b border-[#8C635B] px-1 text-sm font-medium text-[#7A5148] transition hover:text-[#2D2D2D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C635B]">
+            重新開始
+          </button>
         </div>
+      )}
+
+      <div ref={questionContentRef} className="face-assessment-step space-y-3 rounded-2xl border border-[#E4DBD0] bg-[#FFFDF9] p-2.5 sm:p-4">
+        {question.scenarioGroup && (
+          <div className="flex items-center justify-between gap-2 border-b border-[#E4DBD0] pb-1.5 text-xs font-medium leading-5 text-[#79574C]">
+            <span>{question.scenarioGroupTitle}</span>
+            <span className="shrink-0">情境進展 {question.scenarioStage} / 2</span>
+          </div>
+        )}
+        {scenarioVisual && (
+          <>
+            <div id="assessment-scenario-context" className="space-y-1 text-base leading-6 text-[#3C332D]">
+              {scenarioVisual.context.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            </div>
+            <FaceScenarioVisual visual={scenarioVisual} />
+          </>
+        )}
+        {prompt}
 
         {question.type === 'image' && question.compositeImage && question.options && (
-          <div className="space-y-4">
-            <div className="overflow-hidden border border-[#D1D1C7]/70 bg-white shadow-sm">
-              <img
-                src={question.compositeImage.src}
-                alt={question.compositeImage.alt}
-                className="block h-auto w-full"
-              />
+          <div className="overflow-hidden border border-[#D1D1C7]/70 bg-white shadow-sm">
+            <img src={question.compositeImage.src} alt={question.compositeImage.alt} className="block h-auto w-full" />
+          </div>
+        )}
+
+        {illustrations && (
+          <div key={question.id} className="face-assessment-illustrations mx-auto max-w-lg">
+            <div className="grid grid-cols-2 gap-2">
+              {illustrations.map(({ assetKey, src, id, label, mobileFilename }) => {
+                const side = id.toUpperCase();
+                return (
+                  <figure key={assetKey} className={`min-w-0 rounded-lg border bg-white p-2 ${id === 'a' ? 'border-[#D9C9C4]' : 'border-[#CBD5DB]'}`}>
+                    {src && (
+                      <button
+                        type="button"
+                        aria-label={`放大 ${side} 圖片`}
+                        aria-haspopup="dialog"
+                        className="block min-h-11 w-full rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#51443D]"
+                        onClick={(event) => {
+                          event.currentTarget.focus({ preventScroll: true });
+                          setImagePreview({ side, label, src: mobileFilename ? mobileQuestionImage(mobileFilename, 800) : src });
+                          setIsImageZoomed(false);
+                          imageDialogRef.current?.showModal();
+                        }}
+                      >
+                        <span aria-hidden="true" className="mb-1 flex items-center justify-between gap-1 text-sm text-[#66564D]">
+                          <span className={`grid size-6 place-items-center rounded-full text-sm font-medium text-white ${id === 'a' ? 'bg-[#8C433D]' : 'bg-[#355C74]'}`}>{side}</span>
+                          <span className="underline underline-offset-2">放大</span>
+                        </span>
+                        <img
+                          src={mobileFilename ? mobileQuestionImage(mobileFilename, 480) : src}
+                          srcSet={mobileFilename ? `${mobileQuestionImage(mobileFilename, 480)} 480w, ${mobileQuestionImage(mobileFilename, 800)} 800w` : undefined}
+                          sizes={mobileFilename ? '(max-height: 480px) and (orientation: landscape) calc((clamp(208px, 100svh - 128px, 512px) - 44px) / 2), (max-width: 543px) calc((100vw - 60px) / 2), 234px' : undefined}
+                          width={480}
+                          height={480}
+                          alt=""
+                          className="block aspect-square w-full rounded object-contain"
+                        />
+                      </button>
+                    )}
+                    <figcaption className="mt-1 text-base leading-5"><span className="sr-only">{side}：</span>{label}</figcaption>
+                  </figure>
+                );
+              })}
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {question.options.map(renderChoice)}
-            </div>
           </div>
-        )}
-
-        {question.type === 'image' && !question.compositeImage && question.images && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-4">
-            {question.images.map((item, index) => (
-              <button
-                key={item.assetKey}
-                type="button"
-                onClick={() => choose(index === 0 ? 'A' : 'B')}
-                disabled={isSaving}
-                className="group overflow-hidden border border-[#D1D1C7]/70 bg-white text-left shadow-sm transition-all duration-300 hover:border-[#2D2D2D] hover:shadow-lg disabled:cursor-wait disabled:opacity-60"
-              >
-                {item.src ? (
-                  <span className="flex aspect-[5/4] w-full items-center justify-center overflow-hidden bg-[#F7F4EF] sm:aspect-[2/3]"><img src={item.src} alt={item.alt} className="h-full w-full object-contain" /></span>
-                ) : (
-                  <div className="flex aspect-[4/3] items-center justify-center bg-[radial-gradient(circle_at_top_left,_#d9d1c7,_#f8f7f4_45%,_#d5c0b9)] p-6 text-center">
-                    <p className="serif text-base leading-relaxed text-[#2D2D2D]">{item.alt}</p>
-                  </div>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {question.type === 'intuition' && question.images && question.options && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {question.images.map((item, index) => (
-              <button
-                key={item.assetKey}
-                type="button"
-                onClick={() => choose(index === 0 ? 'A' : 'B')}
-                disabled={isSaving}
-                className="group overflow-hidden border border-[#D1D1C7]/70 bg-white text-left shadow-sm transition-all duration-300 hover:border-[#2D2D2D] hover:shadow-lg disabled:cursor-wait disabled:opacity-60"
-              >
-                <div className="flex min-h-20 items-center gap-4 border-b border-[#E2DCD4] px-5 py-4">
-                  <strong className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base text-white ${index === 0 ? 'bg-[#9A6B61]' : 'bg-[#65747A]'}`}>{index === 0 ? 'A' : 'B'}</strong>
-                  <span className="text-lg font-bold leading-7 text-[#302C29]">{item.shortLabel}</span>
-                </div>
-                <span className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-[#F7F4EF] p-2"><img src={item.src} alt={item.alt} className="h-full w-full object-contain" /></span>
-                <div className="min-h-24 border-t border-[#E2DCD4] p-5 text-sm font-medium leading-7 text-[#5D554F]">{question.options![index].label}</div>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {question.type !== 'image' && question.type !== 'intuition' && question.type !== 'agreement' && question.responseMode !== 'bipolar' && (
-          <div className="grid gap-4">{question.options!.map(renderChoice)}</div>
         )}
 
         {question.responseMode === 'bipolar' && question.options && (
-          <div className="space-y-5">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="border border-[#E7C0BA] bg-[#FCF2F0] p-5 text-left">
-                <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#8C635B]">做法 A</p>
-                <p className="serif mt-2 text-base leading-7 text-[#2D2D2D]">{question.options[0].label}</p>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {question.options.map(({ id, label }) => (
+              <div key={id} className={`grid grid-cols-[1rem_minmax(0,1fr)] items-baseline gap-1.5 rounded-md border px-2.5 py-1.5 ${id === 'a' ? 'border-[#E7C0BA] bg-[#FCF2F0]' : 'border-[#BFCCD3] bg-[#F0F5F7]'}`}>
+                <p className={`text-xs font-medium ${id === 'a' ? 'text-[#733E37]' : 'text-[#365465]'}`}><span className="sr-only">做法 </span>{id.toUpperCase()}</p>
+                <p className="text-base leading-[1.45] text-[#2D2D2D]">{label}</p>
               </div>
-              <div className="border border-[#BFCCD3] bg-[#F0F5F7] p-5 text-left">
-                <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#56616A]">做法 B</p>
-                <p className="serif mt-2 text-base leading-7 text-[#2D2D2D]">{question.options[1].label}</p>
-              </div>
-            </div>
-            <div className="flex items-stretch justify-center gap-1.5 sm:gap-3" aria-label="選擇你接近兩種做法的程度">
-              {BIPOLAR_RESPONSES.map((item, index) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => choose(item.id)}
-                  disabled={isSaving}
-                  className={`flex min-h-24 w-[20%] items-center justify-center whitespace-pre-line border px-1.5 py-3 text-center text-[11px] leading-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg disabled:cursor-wait disabled:opacity-60 sm:min-h-28 sm:px-2 sm:text-sm ${BIPOLAR_COLORS[index]}`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            {question.allowNotApplicable && (
-              <button
-                type="button"
-                onClick={() => choose('not_applicable')}
-                disabled={isSaving}
-                className="mx-auto block border-b border-[#8C7E6D]/50 pb-1 text-xs tracking-[0.08em] text-[#8C7E6D] transition hover:border-[#2D2D2D] hover:text-[#2D2D2D] disabled:cursor-wait disabled:opacity-60"
-              >
-                這個情境不適用於我
-              </button>
-            )}
-          </div>
-        )}
-
-        {question.type === 'agreement' && (
-          <div className="flex items-stretch justify-center gap-2 px-1 pt-2 sm:gap-3 sm:px-4">
-            {AGREEMENT_RESPONSES.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => choose(item.id)}
-                disabled={isSaving}
-                aria-label={`${item.label}，${index === 0 || index === 4 ? '強烈立場' : index === 2 ? '中立立場' : '較輕立場'}`}
-                className={`flex min-h-24 w-[19%] items-center justify-center border px-2 py-3 text-center text-xs leading-relaxed transition-all duration-300 hover:-translate-y-1 hover:shadow-lg disabled:cursor-wait disabled:opacity-60 sm:min-h-28 sm:text-sm ${AGREEMENT_COLORS[index]}`}
-              >
-                {item.label}
-              </button>
             ))}
           </div>
         )}
-
-        {step > 0 && !isSaving && (
-          <button type="button" onClick={goBack} className="mx-auto block border-b border-[#2D2D2D]/40 pb-1 text-xs tracking-[0.2em] text-[#2D2D2D] hover:opacity-60">
-            回上一題
-          </button>
-        )}
-
-        {isSaving && <p className="text-center text-sm tracking-[0.15em] text-[#8C7E6D]" role="status">正在保存你的測驗結果…</p>}
       </div>
+
+      <div ref={answerDockRef} className="face-assessment-dock rounded-xl border border-[#D8CEC3] bg-[#FBFAF7] px-2 pt-2 shadow-[0_8px_26px_rgba(56,43,31,0.15)]">
+        <div key={question.id} role="group" aria-labelledby="assessment-question" className={`grid gap-1 sm:gap-1.5 ${scale ? 'grid-cols-5' : 'grid-cols-2'}`}>
+          {scale ? scale.map((item, index) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => choose(item.id)}
+              disabled={isSaving}
+              aria-pressed={answers[question.id] === item.id}
+              aria-label={item.label.replace('\n', ' ')}
+              className={`${ANSWER_BUTTON} whitespace-pre-line px-px text-xs leading-4 hover:brightness-95 active:brightness-90 sm:text-sm/4 ${SCALE_COLORS[index]}`}
+            >
+              {item.label.replace(/ ([AB])$/, '\n$1')}
+            </button>
+          )) : question.options?.map((item, index) => {
+            const side = item.id === 'a' ? 'A' : 'B';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => choose(side)}
+                disabled={isSaving}
+                aria-pressed={answers[question.id] === side}
+                aria-label={`${side}：${item.label}`}
+                className={`${ANSWER_BUTTON} gap-2 px-2 text-sm leading-5 ${BINARY_COLORS[item.id]}`}
+              >
+                <span aria-hidden="true" className="font-bold">{side}</span>
+                <span>{images?.[index].shortLabel ?? item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex min-h-11 items-center justify-between gap-1 px-0.5">
+          {isSaving ? (
+            <p className="w-full text-center text-xs text-[#66564D]" role="status">正在保存你的測驗結果…</p>
+          ) : (
+            <>
+              <button type="button" onClick={goBack} disabled={step === 0} className={`${ANSWER_LINK} disabled:opacity-40 disabled:no-underline`}>
+                回上一題
+              </button>
+              {question.allowNotApplicable && (
+                <button type="button" onClick={() => choose('not_applicable')} aria-pressed={answers[question.id] === 'not_applicable'} className={ANSWER_LINK}>
+                  這個情境不適用於我
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      <dialog
+        ref={imageDialogRef}
+        aria-labelledby="face-image-preview-title"
+        onClose={() => setImagePreview(null)}
+        className="face-assessment-image-dialog fixed inset-0 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-xl overflow-hidden rounded-xl border border-[#D8CEC3] bg-[#FFFDF9] p-0 text-[#2D2D2D] shadow-xl backdrop:bg-[#2D2D2D]/65"
+      >
+        <div className="flex max-h-[calc(100dvh-1rem)] flex-col">
+          <div className="flex items-center justify-between gap-2 border-b border-[#E3D9CF] px-3 py-1">
+            <h2 id="face-image-preview-title" className="min-w-0 [font-family:var(--face-sans)] text-base leading-5">{imagePreview?.side}　{imagePreview?.label}</h2>
+            <button type="button" onClick={() => imageDialogRef.current?.close()} className="min-h-11 shrink-0 rounded-md px-2 text-base font-medium text-[#5F4D42] hover:bg-[#F6F0E9]">
+              關閉
+            </button>
+          </div>
+          {imagePreview && (
+            <>
+              <div tabIndex={0} aria-label="圖片查看區" role="region" className="min-h-0 overflow-auto overscroll-contain bg-white focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#51443D]">
+                <img src={imagePreview.src} alt={`${imagePreview.side}：${imagePreview.label}`} width={800} height={800} className={`block h-auto ${isImageZoomed ? 'w-[150%] max-w-none' : 'w-full'}`} />
+              </div>
+              <div className="flex items-center justify-end border-t border-[#E3D9CF] px-3">
+                <button type="button" aria-pressed={isImageZoomed} onClick={() => setIsImageZoomed((zoomed) => !zoomed)} className="min-h-11 rounded-md px-2 text-base font-medium text-[#5F4D42] hover:bg-[#F6F0E9] aria-pressed:bg-[#EAE0D8]">
+                  放大至 150%
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </dialog>
     </div>
   );
 };

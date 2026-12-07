@@ -62,6 +62,79 @@ body {
   hanging-punctuation: first allow-end;
 }
 
+.face-assessment {
+  --face-answer-offset: max(1.5rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem));
+  --face-answer-clearance: calc(var(--face-answer-offset) + 8rem);
+  --face-progress-offset: env(safe-area-inset-top, 0px);
+  padding-block-end: var(--face-answer-clearance);
+}
+
+.face-assessment-progress {
+  position: sticky;
+  inset-block-start: var(--face-progress-offset);
+  z-index: 10;
+  background: var(--face-paper);
+}
+
+.face-assessment-step {
+  scroll-margin-block-start: calc(var(--face-progress-offset) + 3.5rem);
+}
+
+.face-site .face-assessment-question {
+  font-family: var(--face-sans);
+  font-weight: 500;
+  letter-spacing: normal;
+}
+
+.face-assessment-dock {
+  position: fixed;
+  inset-inline-start: max(0.75rem, env(safe-area-inset-left, 0px));
+  inset-inline-end: max(0.75rem, env(safe-area-inset-right, 0px));
+  inset-block-end: var(--face-answer-offset);
+  max-inline-size: 22rem;
+  margin-inline-start: auto;
+  z-index: 20;
+}
+
+html:has(.face-assessment-image-dialog[open]) {
+  overflow: hidden;
+}
+
+.face-scenario-plot {
+  block-size: 4.375rem;
+}
+
+.face-scenario-plot-paired {
+  block-size: 3.875rem;
+}
+
+@media (min-width: 640px) {
+  .face-assessment-dock {
+    max-inline-size: 27rem;
+    margin-inline: auto;
+  }
+
+  .face-scenario-plot {
+    block-size: 5.25rem;
+  }
+}
+
+@media (max-height: 34rem) {
+  .face-assessment {
+    --face-answer-offset: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-height: 30rem) and (orientation: landscape) {
+  .face-assessment-illustrations {
+    max-inline-size: clamp(13rem, calc(100svh - 8rem), 32rem);
+  }
+
+  .face-scenario-plot {
+    block-size: 3rem;
+  }
+}
+
 /* FACE long-form editorial system.
  * Approved on PILD and shared by all 16 personality pages. */
 .reading-editorial--pilot {
