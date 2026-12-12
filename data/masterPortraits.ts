@@ -22,4 +22,7 @@ export const MASTER_PORTRAIT_BY_CODE: Record<string, string> = {
 export const MASTER_PORTRAIT_ALT_BY_CODE: Partial<Record<string, string>> = {
   PRTD: '史丹利·德魯肯米勒（Stanley Druckenmiller）的既有肖像',
   PILC: '菲利普·費雪（Philip Fisher）的肖像',
+  AITD: "威廉·歐尼爾（William O'Neil）的既有肖像",
+  PITC: '納西姆·塔雷伯（Nassim Taleb）的既有肖像',
+  PITD: '大衛·泰珀（David Tepper）的既有肖像',
 };

@@ -988,9 +988,9 @@ export const PERSONALITY_EDITORIAL: Partial<Record<string, PersonalityEditorial>
     ],
     "portrait": "頻率最高反應最快，在熱門股間快速切換。\n\n不愛持有愛波動，相信積少成多維持高速飛行——別人在等一支箭射中靶心，你已經同時射出十支箭，忙著看哪支先中。",
     "master": {
-      "name": "理查·德里豪斯 × 尼可拉斯·達華斯",
-      "description": "動能投資之父，永遠追著最強的浪、快速換股。",
-      "quote": "「別買低賣高——要買高，賣得更高。」"
+      "name": "吉姆·克萊默（Jim Cramer）",
+      "description": "財經節目主持人，快速回應觀眾對多檔股票的提問。",
+      "quote": "跟著喊或反著喊，都是把理由交給別人。"
     },
     "decision": {
       "title": "多巴胺成癮與注意力耗竭",
@@ -1926,9 +1926,9 @@ export const PERSONALITY_EDITORIAL: Partial<Record<string, PersonalityEditorial>
     ],
     "portrait": "對風聲最敏感。\n\n生存哲學是極致防禦性掠奪，趨勢反轉瞬間離場——你是拆彈專家般的獨行俠，永遠先想「這裡有沒有詐」再想「這裡能賺多少」。",
     "master": {
-      "name": "麥嘉華（末日博士）× 納西姆·塔雷伯",
-      "description": "高度警覺、聞到風險就跑，集中在避險與尾部風險上，永遠在防黑天鵝。",
-      "quote": "「我不預測崩盤，我只確保崩盤時我還活著。」"
+      "name": "保羅·都鐸·瓊斯（Paul Tudor Jones）",
+      "description": "先防守，看到危險就先離場，看對時才集中下手。",
+      "quote": "據說他辦公室牆上貼著：「輸家才攤平虧損。」"
     },
     "decision": {
       "title": "過度警覺與損失趨避",
@@ -2060,9 +2060,9 @@ export const PERSONALITY_EDITORIAL: Partial<Record<string, PersonalityEditorial>
     ],
     "portrait": "溫和但缺乏安全感，必須抱住專家明牌大樹才覺安全。\n\n跟單大雜燴投資，通常不知買了什麼——你的持股清單，其實是一份「別人的意見」清單。",
     "master": {
-      "name": "莫尼希·帕波萊（Mohnish Pabrai）",
-      "description": "唯一把「跟隨」做成正典的大師——光明正大複製巴菲特，示範「聰明的跟單」而非盲從。",
-      "quote": "「最好的點子？大方承認你是抄來的——重點是抄之後還要自己驗證。」"
+      "name": "艾薩克·牛頓（Isaac Newton）",
+      "description": "曾在熱門股獲利了結，後來又進場，遇上泡沫破裂。",
+      "quote": "跟隨之前，先想好自己為什麼買。"
     },
     "decision": {
       "title": "羊群效應與決策癱瘓",
