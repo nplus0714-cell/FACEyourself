@@ -12,7 +12,7 @@ interface Reminder {
 }
 
 export const wholeNumber = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 });
-const stopNumber = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 });
+export const priceNumber = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 });
 
 export function parseAmount(raw: string, integerOnly: boolean): number {
   const value = raw.normalize('NFKC').trim();
@@ -97,7 +97,7 @@ export function calculate(input: CalculatorInput) {
     });
   }
   if (includesEssentialFunds) {
-    const tighterStop = stopNumber.format(buyPrice - perShare / 2);
+    const tighterStop = priceNumber.format(buyPrice - perShare / 2);
     reminders.push({ tone: 'red', message: '生活費、短期要用的錢、借來的錢，建議別買。' });
     reminders.push({
       tone: 'red',

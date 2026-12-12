@@ -1,4 +1,4 @@
-import { calculate, parseAmount, wholeNumber, type AmountField } from './calculation';
+import { calculate, parseAmount, priceNumber, wholeNumber, type AmountField } from './calculation';
 
 function element<T extends HTMLElement = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -74,7 +74,7 @@ function render() {
   const values = {
     'result-quantity': quantity,
     'result-unit': unitLabel,
-    'result-share-risk': formatMoney(result.perShare),
+    'result-share-risk': priceNumber.format(result.perShare) + ' 元',
     'result-unit-risk-label': '一' + unitLabel + '跌到認錯價會虧',
     'result-unit-risk': formatMoney(result.perUnit),
     'result-max-loss': formatMoney(result.maxLoss),
