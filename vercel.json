@@ -45,6 +45,7 @@
     { "source": "/research-admin", "destination": "/index.html" },
     { "source": "/me", "destination": "/index.html" },
     { "source": "/mirror-trade", "destination": "/index.html" },
+    { "source": "/tools/bottom-calculator", "destination": "/tools/bottom-calculator/index.html" },
     { "source": "/types", "destination": "/index.html" },
     { "source": "/watch/:slug", "destination": "/index.html" },
     { "source": "/watch", "destination": "/index.html" },

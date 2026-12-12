@@ -15,6 +15,10 @@ export default defineConfig({
       },
       build: {
         rollupOptions: {
+          input: {
+            main: path.resolve(__dirname, 'index.html'),
+            bottomCalculator: path.resolve(__dirname, 'tools/bottom-calculator/index.html'),
+          },
           output: {
             manualChunks(id) {
               if (!id.includes('node_modules')) return;
