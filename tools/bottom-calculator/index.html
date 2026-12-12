@@ -8,10 +8,136 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="抄底計算機｜FACE Trader 知己交易">
     <meta property="og:description" content="什麼時候可以抄底？算得出風險的時候。">
+    <link rel="canonical" href="https://faceyourself.vercel.app/dip">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="../../styles/face-theme.css">
+    <link rel="stylesheet" href="./calculator.css">
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="./main.tsx"></script>
+    <header class="calculator-brand">
+      <a href="/" aria-label="FACE 首頁">
+        <img src="/images/brand/face-trader-wordmark.webp" width="132" height="52" alt="FACE TRADER">
+      </a>
+    </header>
+    <main class="calculator-layout">
+      <header class="calculator-hero">
+        <p class="calculator-series">盤中急救包</p>
+        <h1 class="serif">抄底計算機</h1>
+        <p>什麼時候可以抄底？算得出風險的時候。<br>輸入你自己的數字，10 秒算出最多能買幾張。</p>
+      </header>
+      <div class="calculator-columns">
+        <section class="calculator-card calculator-inputs" id="calculator-inputs" aria-labelledby="calculator-inputs-title">
+          <h2 id="calculator-inputs-title" class="calculator-section-title serif">輸入</h2>
+          <div class="calculator-field">
+            <div>
+              <label class="calculator-label" for="buyPrice">買進價</label>
+              <p class="calculator-help" id="buyPrice-help">打算買在多少</p>
+            </div>
+            <div class="calculator-amount">
+              <input id="buyPrice" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="100" aria-describedby="buyPrice-help">
+              <span aria-hidden="true">元</span>
+            </div>
+          </div>
+          <div class="calculator-field">
+            <div>
+              <label class="calculator-label" for="stopPrice">認錯價</label>
+              <p class="calculator-help" id="stopPrice-help">跌破這裡，代表你看錯</p>
+            </div>
+            <div class="calculator-amount">
+              <input id="stopPrice" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="90" aria-describedby="stopPrice-help">
+              <span aria-hidden="true">元</span>
+            </div>
+          </div>
+          <div class="calculator-field">
+            <div>
+              <label class="calculator-label" for="capital">總資金</label>
+              <p class="calculator-help" id="capital-help">真的能拿來投資的錢</p>
+            </div>
+            <div class="calculator-amount">
+              <input id="capital" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="500000" aria-describedby="capital-help">
+              <span aria-hidden="true">元</span>
+            </div>
+          </div>
+          <div class="calculator-field calculator-loss-field">
+            <div>
+              <label class="calculator-label" for="maxLoss">這筆最多虧</label>
+              <p class="calculator-help" id="maxLoss-help">跌到認錯價時，你能接受虧多少錢</p>
+            </div>
+            <div class="calculator-amount">
+              <input id="maxLoss" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="10000" aria-describedby="maxLoss-help">
+              <span aria-hidden="true">元</span>
+            </div>
+          </div>
+          <div class="calculator-shortcuts" role="group" aria-labelledby="calculator-shortcuts-label">
+            <p class="calculator-help" id="calculator-shortcuts-label">不知道填多少？一般抓總資金的</p>
+            <div class="calculator-options">
+              <button type="button" data-percent="1" aria-pressed="false">1%</button>
+              <button type="button" data-percent="2" aria-pressed="false">2%</button>
+              <button type="button" data-percent="3" aria-pressed="false">3%</button>
+            </div>
+          </div>
+          <div class="calculator-unit" role="radiogroup" aria-labelledby="calculator-unit-label">
+            <span class="calculator-label" id="calculator-unit-label">單位</span>
+            <div class="calculator-options">
+              <label class="calculator-option">
+                <input id="wholeLot" type="radio" name="tradeUnit" checked>
+                <span>整張 <small>1,000 股</small></span>
+              </label>
+              <label class="calculator-option">
+                <input type="radio" name="tradeUnit">
+                <span>零股 <small>1 股</small></span>
+              </label>
+            </div>
+          </div>
+          <label class="calculator-funds">
+            <input id="essentialFunds" type="checkbox" aria-labelledby="calculator-funds-label" aria-describedby="calculator-funds-help">
+            <span>
+              <span class="calculator-label" id="calculator-funds-label">資金來源</span>
+              <span class="calculator-help" id="calculator-funds-help">這筆錢有一部分是生活費、短期要用的錢，或借來的錢</span>
+            </span>
+          </label>
+          <noscript><p class="calculator-help">啟用 JavaScript 即可使用即時試算。</p></noscript>
+        </section>
+        <section class="calculator-card calculator-result" aria-labelledby="calculator-result-title">
+          <div class="calculator-result-header">
+            <h2 id="calculator-result-title" class="calculator-section-title serif">結果</h2>
+            <span class="calculator-example" id="example">範例數字</span>
+            <span class="calculator-help" id="partial-example" hidden>空白欄位以提示值試算</span>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <p class="calculator-total" id="calculator-total">
+              <span>最多買</span>
+              <strong><span id="result-quantity">1</span> <small id="result-unit">張</small></strong>
+            </p>
+            <p class="calculator-reminder calculator-error" id="calculator-error" hidden></p>
+          </div>
+          <div id="result-details">
+            <dl class="calculator-metrics">
+              <div><dt>每股風險</dt><dd id="result-share-risk">10 元</dd></div>
+              <div><dt id="result-unit-risk-label">一張跌到認錯價會虧</dt><dd id="result-unit-risk">10,000 元</dd></div>
+              <div><dt>你最多能虧</dt><dd><span id="result-max-loss">10,000 元</span> <small id="result-max-loss-ratio">（2.0%）</small></dd></div>
+              <div><dt id="result-loss-label">照最多張數實際會虧</dt><dd id="result-loss">10,000 元</dd></div>
+              <div><dt>要投入的錢</dt><dd><span id="result-cost">100,000 元</span> <small id="result-cost-ratio">（20%）</small></dd></div>
+            </dl>
+            <div class="calculator-batch-plan" id="batch-plan">
+              <h3>別一次買滿，分三批</h3>
+              <ol class="calculator-batches">
+                <li><span>第一批</span><strong>1 張</strong></li>
+                <li><span>第二批</span><strong>0 張</strong></li>
+                <li><span>第三批</span><strong>0 張</strong></li>
+              </ol>
+              <p class="calculator-help">第二、三批要在什麼情況才買？先寫下來，沒發生就不買。</p>
+            </div>
+            <p class="calculator-single" id="single-purchase" hidden></p>
+            <ul class="calculator-reminders" id="calculator-reminders" aria-label="提醒燈號">
+              <li class="calculator-reminder calculator-reminder--green"><span class="calculator-reminder-marker" aria-hidden="true">✓</span><span>張數太少分不成三批，可以改用零股分批。</span></li>
+              <li class="calculator-reminder calculator-reminder--green"><span class="calculator-reminder-marker" aria-hidden="true">✓</span><span>算得出風險，就可以照計畫進場。記得：跌破認錯價就走。</span></li>
+            </ul>
+          </div>
+          <p class="calculator-note">試算未含手續費、證交稅。跳空大跌時，成交價可能直接低於認錯價，實際虧損會更多。僅為觀念分享與試算工具，非投資建議。</p>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>

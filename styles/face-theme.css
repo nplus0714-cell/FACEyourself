@@ -1,0 +1,9 @@
+:root {
+  --face-ink: #2D2D2D;
+  --face-muted: #70665D;
+  --face-accent: #8C635B;
+  --face-line: #D1D1C7;
+  --face-paper: #FBFAF7;
+  --face-sans: "Noto Sans TC", "Noto Sans", "PingFang TC", "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
+  --face-serif: "Noto Serif TC", "Noto Serif", "Source Han Serif TC", "Songti TC", Georgia, serif;
+}
