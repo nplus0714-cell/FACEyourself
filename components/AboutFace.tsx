@@ -1,4 +1,5 @@
 import React from 'react';
+import { SITE_IDENTITY } from '../data/siteIdentity';
 
 const socials = [
   { label: 'YouTube', href: 'https://www.youtube.com/@FACETrader-k1h' },
@@ -27,8 +28,19 @@ interface AboutFaceProps {
   onOpenGuide: () => void;
 }
 
-export const AboutFace: React.FC<AboutFaceProps> = ({ onGoToMirrorTrade, onOpenCoach, onStartTest, onExploreTypes, onOpenContent, onOpenGuide }) => (
-  <div className="mx-auto max-w-6xl space-y-16 pb-28 pt-2 fade-in md:space-y-24 md:pt-8">
+export const AboutFace: React.FC<AboutFaceProps> = ({ onGoToMirrorTrade, onOpenCoach, onStartTest, onExploreTypes, onOpenContent, onOpenGuide }) => {
+  const platformsRef = React.useRef<HTMLElement>(null);
+
+  React.useEffect(() => {
+    if (window.location.hash !== '#platforms') return;
+    const frame = window.requestAnimationFrame(() => {
+      platformsRef.current?.focus({ preventScroll: true });
+      platformsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  return <div className="mx-auto max-w-6xl space-y-16 pb-28 pt-2 fade-in md:space-y-24 md:pt-8">
     <header className="grid overflow-hidden border border-[#D1D1C7] bg-[#F4F0E9] md:grid-cols-[1.05fr_.95fr]">
       <div className="flex flex-col items-start justify-center p-8 md:p-14 lg:p-16">
         <p className="text-xs font-bold tracking-[0.3em] text-[#8C635B]">ABOUT FACE</p>
@@ -103,6 +115,16 @@ export const AboutFace: React.FC<AboutFaceProps> = ({ onGoToMirrorTrade, onOpenC
       <button type="button" onClick={onGoToMirrorTrade} className="mt-8 border border-[#2D2D2D] bg-[#2D2D2D] px-8 py-4 text-sm font-bold tracking-[0.12em] text-white transition hover:bg-transparent hover:text-[#2D2D2D]">前往 RATE 鏡相診股</button>
     </section>
 
-    <section className="bg-[#2D2D2D] px-7 py-12 text-center text-white md:px-16 md:py-16"><p className="text-xs font-bold tracking-[0.24em] text-white/50">STAY CONNECTED</p><h2 className="mt-4 serif text-3xl leading-[1.55] md:text-4xl">想繼續聊交易，也可以從內容開始。</h2><div className="mt-8 flex flex-wrap justify-center gap-3">{socials.map((social) => <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer" className="border border-white/30 px-5 py-3 text-sm font-bold transition hover:bg-white hover:text-[#2D2D2D]">{social.label}</a>)}<a href="https://line.me/ti/p/@227bctxh" target="_blank" rel="noopener noreferrer" className="bg-white px-5 py-3 text-sm font-bold text-[#2D2D2D] transition hover:bg-[#D9C7A9]">加入 LINE@</a></div></section>
-  </div>
-);
+    <section id="platforms" ref={platformsRef} tabIndex={-1} aria-labelledby="face-platforms-title" className="scroll-mt-6 bg-[#2D2D2D] px-7 py-12 text-center text-white md:px-16 md:py-16">
+      <h2 id="face-platforms-title" className="serif text-3xl leading-[1.55] md:text-4xl">品牌合作與社群平台</h2>
+      <p className="mt-4 text-white/75">想繼續聊交易，也可以從內容開始。</p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        {socials.map((social) => (
+          <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-3 text-sm font-bold transition hover:bg-white hover:text-[#2D2D2D]">{social.label}</a>
+        ))}
+        <a href="https://line.me/ti/p/@227bctxh" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center border border-white/30 px-5 py-3 text-sm font-bold transition hover:bg-white hover:text-[#2D2D2D]">加入 LINE@</a>
+        <a href={`mailto:${SITE_IDENTITY.email}`} className="inline-flex min-h-11 items-center bg-white px-5 py-3 text-sm font-bold text-[#2D2D2D] transition hover:bg-[#D9C7A9]">合作聯絡</a>
+      </div>
+    </section>
+  </div>;
+};
